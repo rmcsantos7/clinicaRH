@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de RH — Proposta</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050514;
+    --bg-2: #0a0a24;
+    --cyan: #00f0ff;
+    --magenta: #ff00ea;
+    --purple: #b026ff;
+    --green: #39ff14;
+    --pink: #ff006e;
+    --gold: #ffb800;
+    --text: #e8e8ff;
+    --muted: #8888aa;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 16px;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* === BACKGROUND ANIMADO === */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(176, 38, 255, 0.18), transparent 50%),
+      radial-gradient(ellipse at 80% 30%, rgba(0, 240, 255, 0.15), transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(255, 0, 234, 0.12), transparent 50%),
+      var(--bg);
+  }
+
+  /* GRID FUTURISTA NO FUNDO */
+  body::after {
+    content: "";
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+    animation: gridMove 30s linear infinite;
+  }
+  @keyframes gridMove {
+    from { background-position: 0 0; }
+    to   { background-position: 50px 50px; }
+  }
+
+  /* PARTÍCULAS FLUTUANTES */
+  .particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .particle {
+    position: absolute; border-radius: 50%;
+    animation: float 12s linear infinite;
+    opacity: 0;
+  }
+  @keyframes float {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+  }
+
+  /* === HERO === */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 60px 24px; position: relative;
+  }
+  .hero .badge {
+    display: inline-block;
+    padding: 8px 22px; border-radius: 30px;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    font-weight: 700; margin-bottom: 30px;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.4), inset 0 0 20px rgba(0, 240, 255, 0.1);
+    animation: pulseBorder 3s ease-in-out infinite;
+  }
+  @keyframes pulseBorder {
+    0%, 100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.4), inset 0 0 20px rgba(0, 240, 255, 0.1); }
+    50%      { box-shadow: 0 0 40px rgba(0, 240, 255, 0.8), inset 0 0 25px rgba(0, 240, 255, 0.2); }
+  }
+
+  .hero h1 {
+    font-size: clamp(42px, 9vw, 96px);
+    font-weight: 900;
+    line-height: 1; letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--magenta) 50%, var(--purple) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 0 30px rgba(0, 240, 255, 0.5));
+    animation: hueShift 8s linear infinite, glitch 6s infinite;
+  }
+  @keyframes hueShift {
+    from { filter: drop-shadow(0 0 30px rgba(0, 240, 255, 0.5)) hue-rotate(0deg); }
+    to   { filter: drop-shadow(0 0 30px rgba(0, 240, 255, 0.5)) hue-rotate(360deg); }
+  }
+  @keyframes glitch {
+    0%, 95%, 100% { transform: translate(0); }
+    96%           { transform: translate(-2px, 2px); }
+    97%           { transform: translate(2px, -2px); }
+    98%           { transform: translate(-1px, 1px); }
+  }
+
+  .hero .subtitle {
+    font-size: clamp(16px, 2.4vw, 22px);
+    color: var(--text); opacity: 0.85;
+    max-width: 700px; margin-bottom: 40px; font-weight: 300;
+  }
+  .hero .subtitle strong { color: var(--cyan); font-weight: 600; }
+
+  .hero-meta {
+    display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;
+    margin-bottom: 60px;
+  }
+  .hero-meta .chip {
+    padding: 10px 20px; border-radius: 30px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    font-size: 13px;
+    backdrop-filter: blur(10px);
+  }
+  .hero-meta .chip strong { color: var(--cyan); margin-right: 6px; }
+
+  .scroll-cue {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+    color: var(--cyan); font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    animation: bounce 2s ease-in-out infinite; opacity: 0.7;
+  }
+  .scroll-cue::after {
+    content: "↓"; display: block; font-size: 24px; margin-top: 4px;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(10px); }
+  }
+
+  /* === SECTIONS === */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  section.block {
+    padding: 100px 0; position: relative;
+  }
+
+  .section-num {
+    display: inline-block;
+    font-family: "Courier New", monospace;
+    font-size: 13px; color: var(--magenta);
+    letter-spacing: 4px; margin-bottom: 12px;
+    text-shadow: 0 0 10px var(--magenta);
+  }
+  .section-title {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800; line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .section-subtitle {
+    font-size: 17px; color: var(--muted);
+    margin-bottom: 40px; max-width: 720px;
+  }
+
+  /* === REVEAL ANIMATIONS === */
+  .reveal { opacity: 0; transform: translateY(40px); transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+  .reveal.left { transform: translateX(-60px); }
+  .reveal.left.in { transform: translateX(0); }
+  .reveal.right { transform: translateX(60px); }
+  .reveal.right.in { transform: translateX(0); }
+  .reveal.delay-1 { transition-delay: 0.15s; }
+  .reveal.delay-2 { transition-delay: 0.3s; }
+  .reveal.delay-3 { transition-delay: 0.45s; }
+  .reveal.delay-4 { transition-delay: 0.6s; }
+
+  /* === CARDS DE ESCOPO === */
+  .scope-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+  .scope-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(0, 240, 255, 0.15);
+    border-radius: 16px; padding: 24px 22px;
+    position: relative; overflow: hidden;
+    transition: all 0.4s ease;
+    backdrop-filter: blur(10px);
+  }
+  .scope-card::before {
+    content: ""; position: absolute; inset: -1px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--cyan), var(--magenta), var(--purple));
+    opacity: 0; transition: opacity 0.4s;
+    z-index: -1;
+  }
+  .scope-card:hover {
+    border-color: transparent;
+    transform: translateY(-6px);
+    box-shadow: 0 12px 40px rgba(0, 240, 255, 0.25);
+  }
+  .scope-card:hover::before { opacity: 1; }
+  .scope-card .icon {
+    font-size: 32px; margin-bottom: 12px;
+    filter: drop-shadow(0 0 10px currentColor);
+  }
+  .scope-card .title {
+    font-size: 16px; font-weight: 700; color: var(--cyan);
+    margin-bottom: 6px; text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+  }
+  .scope-card .desc { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+  /* === BIG PRICE === */
+  .price-card {
+    background:
+      radial-gradient(ellipse at top, rgba(0, 240, 255, 0.15), transparent 60%),
+      rgba(255,255,255,0.02);
+    border: 1px solid var(--cyan);
+    border-radius: 24px; padding: 50px 32px;
+    text-align: center; position: relative; overflow: hidden;
+    box-shadow:
+      0 0 40px rgba(0, 240, 255, 0.3),
+      inset 0 0 60px rgba(0, 240, 255, 0.05);
+  }
+  .price-card::before {
+    content: ""; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px;
+    border-radius: 24px; padding: 2px;
+    background: linear-gradient(45deg, var(--cyan), var(--magenta), var(--purple), var(--cyan));
+    background-size: 400% 400%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: borderShine 4s linear infinite;
+  }
+  @keyframes borderShine {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 400% 50%; }
+  }
+  .price-card .lbl {
+    font-size: 12px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 12px; font-weight: 700;
+  }
+  .price-card .amount {
+    font-size: clamp(60px, 12vw, 110px); font-weight: 900;
+    color: var(--text); line-height: 1; letter-spacing: -3px;
+    text-shadow:
+      0 0 30px rgba(0, 240, 255, 0.6),
+      0 0 60px rgba(0, 240, 255, 0.3);
+    margin: 12px 0;
+  }
+  .price-card .amount small {
+    font-size: 0.4em; color: var(--cyan); font-weight: 600;
+    text-shadow: 0 0 12px var(--cyan);
+  }
+  .price-card .breakdown {
+    font-size: 15px; color: var(--muted); margin-top: 8px;
+  }
+  .price-card .breakdown strong { color: var(--cyan); }
+
+  /* === PAYMENT TIMELINE === */
+  .pay-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px;
+  }
+  .pay-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    border-radius: 20px; padding: 32px 28px;
+    position: relative; overflow: hidden;
+    transition: all 0.4s;
+  }
+  .pay-card.dev { border-color: var(--cyan); box-shadow: 0 0 30px rgba(0, 240, 255, 0.2); }
+  .pay-card.live { border-color: var(--magenta); box-shadow: 0 0 30px rgba(255, 0, 234, 0.2); }
+  .pay-card:hover { transform: translateY(-4px); }
+  .pay-card .phase {
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px; font-weight: 700;
+  }
+  .pay-card.dev .phase  { color: var(--cyan); }
+  .pay-card.live .phase { color: var(--magenta); }
+  .pay-card .icon-big { font-size: 32px; margin-bottom: 4px; }
+  .pay-card .price {
+    font-size: 56px; font-weight: 900; line-height: 1; margin: 4px 0;
+  }
+  .pay-card.dev .price  { color: var(--cyan); text-shadow: 0 0 20px var(--cyan); }
+  .pay-card.live .price { color: var(--magenta); text-shadow: 0 0 20px var(--magenta); }
+  .pay-card .price small { font-size: 16px; color: var(--muted); font-weight: 500; }
+  .pay-card .detail {
+    margin-top: 16px; padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 14px; color: var(--text); opacity: 0.85; line-height: 1.7;
+  }
+  .pay-card .detail strong { color: white; }
+
+  /* === DEV JOURNEY TIMELINE === */
+  .journey {
+    position: relative; padding-left: 60px;
+  }
+  .journey::before {
+    content: ""; position: absolute; left: 24px; top: 30px; bottom: 30px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--cyan), var(--magenta), var(--purple), var(--pink));
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+  }
+  .journey-step {
+    position: relative; margin-bottom: 50px; padding-left: 20px;
+  }
+  .journey-step::before {
+    content: ""; position: absolute; left: -47px; top: 8px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--bg);
+    border: 3px solid var(--cyan);
+    box-shadow: 0 0 18px var(--cyan);
+    animation: dotPulse 2.4s ease-in-out infinite;
+  }
+  .journey-step:nth-child(2)::before { border-color: var(--magenta); box-shadow: 0 0 18px var(--magenta); animation-delay: 0.3s; }
+  .journey-step:nth-child(3)::before { border-color: var(--purple);  box-shadow: 0 0 18px var(--purple);  animation-delay: 0.6s; }
+  .journey-step:nth-child(4)::before { border-color: var(--pink);    box-shadow: 0 0 18px var(--pink);    animation-delay: 0.9s; }
+  @keyframes dotPulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.25); }
+  }
+  .journey-step .phase-label {
+    display: inline-block;
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 20px;
+    background: rgba(0, 240, 255, 0.1); color: var(--cyan);
+    border: 1px solid var(--cyan);
+    margin-bottom: 10px; font-weight: 700;
+  }
+  .journey-step:nth-child(2) .phase-label { background: rgba(255, 0, 234, 0.1); color: var(--magenta); border-color: var(--magenta); }
+  .journey-step:nth-child(3) .phase-label { background: rgba(176, 38, 255, 0.1); color: var(--purple);  border-color: var(--purple); }
+  .journey-step:nth-child(4) .phase-label { background: rgba(255, 0, 110, 0.1);  color: var(--pink);    border-color: var(--pink); }
+
+  .journey-step h3 {
+    font-size: 24px; font-weight: 800; color: white;
+    margin-bottom: 12px; line-height: 1.2;
+  }
+  .journey-step .deliverables {
+    list-style: none; padding: 0;
+  }
+  .journey-step .deliverables li {
+    padding: 8px 0 8px 24px; position: relative;
+    color: var(--text); opacity: 0.85; font-size: 14.5px;
+    border-bottom: 1px dashed rgba(255,255,255,0.06);
+  }
+  .journey-step .deliverables li:last-child { border-bottom: none; }
+  .journey-step .deliverables li::before {
+    content: "▸"; position: absolute; left: 0; color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan);
+  }
+  .journey-step:nth-child(2) .deliverables li::before { color: var(--magenta); text-shadow: 0 0 8px var(--magenta); }
+  .journey-step:nth-child(3) .deliverables li::before { color: var(--purple);  text-shadow: 0 0 8px var(--purple); }
+  .journey-step:nth-child(4) .deliverables li::before { color: var(--pink);    text-shadow: 0 0 8px var(--pink); }
+
+  /* === MANUTENÇÃO LIST === */
+  .maint-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;
+  }
+  .maint-card {
+    padding: 18px 22px; border-radius: 12px;
+    background: rgba(0, 240, 255, 0.04);
+    border-left: 3px solid var(--cyan);
+    font-size: 14.5px; transition: all 0.3s;
+  }
+  .maint-card:hover {
+    background: rgba(0, 240, 255, 0.08);
+    transform: translateX(4px);
+  }
+  .maint-card strong { display: block; color: var(--cyan); margin-bottom: 4px; font-size: 15px; }
+  .maint-card span { color: var(--muted); }
+
+  /* === SIGNATURE === */
+  .sign {
+    margin: 80px auto 60px; padding: 50px 32px;
+    border: 1px dashed rgba(0, 240, 255, 0.4); border-radius: 20px;
+    text-align: center; max-width: 600px;
+    background: radial-gradient(ellipse at center, rgba(0, 240, 255, 0.04), transparent 70%);
+  }
+  .sign .label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+  .sign .line {
+    border-top: 2px solid var(--cyan); width: 280px; max-width: 100%;
+    margin: 60px auto 12px; padding-top: 12px;
+    color: white; font-size: 18px; font-weight: 700; letter-spacing: 1px;
+    box-shadow: 0 -2px 12px var(--cyan);
+  }
+  .sign .role { color: var(--muted); font-size: 13px; }
+
+  footer {
+    text-align: center; padding: 30px 24px 60px;
+    color: var(--muted); font-size: 12px; letter-spacing: 1px;
+  }
+  footer span { color: var(--cyan); }
+
+  @media (max-width: 720px) {
+    .pay-grid { grid-template-columns: 1fr; }
+    section.block { padding: 70px 0; }
+    .journey { padding-left: 40px; }
+    .journey::before { left: 14px; }
+    .journey-step::before { left: -37px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles">
+  <div class="particle" style="left:5%;width:3px;height:3px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation-delay:0s;animation-duration:14s;"></div>
+  <div class="particle" style="left:15%;width:2px;height:2px;background:var(--magenta);box-shadow:0 0 10px var(--magenta);animation-delay:2s;animation-duration:18s;"></div>
+  <div class="particle" style="left:25%;width:4px;height:4px;background:var(--purple);box-shadow:0 0 14px var(--purple);animation-delay:4s;animation-duration:13s;"></div>
+  <div class="particle" style="left:35%;width:2px;height:2px;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation-delay:1s;animation-duration:16s;"></div>
+  <div class="particle" style="left:45%;width:3px;height:3px;background:var(--pink);box-shadow:0 0 12px var(--pink);animation-delay:5s;animation-duration:15s;"></div>
+  <div class="particle" style="left:55%;width:2px;height:2px;background:var(--green);box-shadow:0 0 10px var(--green);animation-delay:3s;animation-duration:17s;"></div>
+  <div class="particle" style="left:65%;width:4px;height:4px;background:var(--magenta);box-shadow:0 0 14px var(--magenta);animation-delay:6s;animation-duration:13s;"></div>
+  <div class="particle" style="left:75%;width:2px;height:2px;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation-delay:2s;animation-duration:19s;"></div>
+  <div class="particle" style="left:85%;width:3px;height:3px;background:var(--purple);box-shadow:0 0 12px var(--purple);animation-delay:7s;animation-duration:14s;"></div>
+  <div class="particle" style="left:95%;width:2px;height:2px;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation-delay:4s;animation-duration:16s;"></div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="badge">⚡ Proposta Comercial 2026 ⚡</div>
+  <h1>SISTEMA<br>DE RH</h1>
+  <p class="subtitle">
+    Plataforma sob medida para gestão de <strong>candidatos</strong>,
+    <strong>funcionários</strong> e <strong>folha de pagamento</strong>
+    da sua clínica de psicologia.
+  </p>
+  <div class="hero-meta">
+    <div class="chip"><strong>👨‍💻</strong> Rafael Santos</div>
+    <div class="chip"><strong>📅</strong> Maio 2026</div>
+    <div class="chip"><strong>🔒</strong> LGPD-ready</div>
+    <div class="chip"><strong>🇧🇷</strong> Dados no Brasil</div>
+  </div>
+  <div class="scroll-cue">Role para explorar</div>
+</header>
+
+<!-- 01 — APRESENTAÇÃO -->
+<section class="block">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-num">// 01 — INTRO</div>
+      <h2 class="section-title">Um sistema feito sob medida.</h2>
+      <p class="section-subtitle">
+        Substitui as planilhas atuais por uma plataforma web moderna, segura e centralizada.
+        Tudo num lugar só: do CV recebido pelo WhatsApp até o pagamento do mês.
+        Sem SaaS genérico, sem cobrança por funcionário — uma ferramenta que entende a realidade da clínica.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 02 — ESCOPO -->
+<section class="block">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-num">// 02 — ESCOPO</div>
+      <h2 class="section-title">O que vem no pacote.</h2>
+      <p class="section-subtitle">8 módulos integrados rodando em tempo real, todos com a mesma identidade visual e fluxo consistente.</p>
+    </div>
+
+    <div class="scope-grid">
+      <div class="scope-card reveal delay-1"><div class="icon">🔐</div><div class="title">Login Seguro</div><div class="desc">E-mail/senha com bcrypt, política de senha forte, bloqueio após tentativas e troca de senha pelo próprio usuário.</div></div>
+      <div class="scope-card reveal delay-1"><div class="icon">📊</div><div class="title">Painel Inteligente</div><div class="desc">KPIs em tempo real, próximos pagamentos, alertas de pendências e cards clicáveis.</div></div>
+      <div class="scope-card reveal delay-2"><div class="icon">📋</div><div class="title">Recrutamento</div><div class="desc">Pipeline com 5 etapas, busca, filtros, anexo de CV e certificado ABA, transição candidato → funcionário.</div></div>
+      <div class="scope-card reveal delay-2"><div class="icon">👥</div><div class="title">Funcionários</div><div class="desc">Ficha completa, 5 tipos de vínculo, disponibilidade declarada, anexos contratuais e histórico. Sem dados bancários — apenas dados de RH.</div></div>
+      <div class="scope-card reveal delay-3"><div class="icon">📈</div><div class="title">Provisão Mensal</div><div class="desc">Relatório de quanto pagar a cada funcionário considerando faltas, horas extras e sessões. Exporta PDF e CSV.</div></div>
+      <div class="scope-card reveal delay-3"><div class="icon">⚙️</div><div class="title">Configurações</div><div class="desc">Cargos, especialidades, feriados, usuários do sistema, dados da clínica — tudo editável.</div></div>
+      <div class="scope-card reveal delay-4"><div class="icon">🛡️</div><div class="title">LGPD Nativa</div><div class="desc">Conformidade legal embutida, templates de política e termos, auditoria de acessos.</div></div>
+      <div class="scope-card reveal delay-4"><div class="icon">📱</div><div class="title">Multi-device</div><div class="desc">Funciona em desktop, tablet e celular, com a mesma experiência fluida — sem app extra.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 — INVESTIMENTO -->
+<section class="block">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-num">// 03 — INVESTIMENTO</div>
+      <h2 class="section-title">Quanto custa.</h2>
+      <p class="section-subtitle">Desenvolvimento parcelado em 5 meses, sem juros. A mensalidade de operação só começa depois que o sistema estiver no ar.</p>
+    </div>
+
+    <div class="price-card reveal">
+      <div class="lbl">💎 Desenvolvimento</div>
+      <div class="amount">R$ 1.500<small>,00</small></div>
+      <div class="breakdown">Parcelado em <strong>5x R$ 300,00</strong> sem juros</div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 — RESUMO PAGAMENTOS -->
+<section class="block">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-num">// 04 — JORNADA FINANCEIRA</div>
+      <h2 class="section-title">Como você paga.</h2>
+      <p class="section-subtitle">São <strong>dois valores independentes</strong> que se acumulam durante o período em que coincidem. As parcelas do desenvolvimento e a operação mensal são cobranças separadas — uma não substitui a outra.</p>
+    </div>
+
+    <div class="pay-grid">
+      <div class="pay-card dev reveal left">
+        <div class="icon-big">🛠️</div>
+        <div class="phase">Desenvolvimento (5 parcelas)</div>
+        <div class="price">R$ 300<small>/mês</small></div>
+        <div class="detail">
+          <strong>5 parcelas fixas</strong> da construção do sistema.<br>
+          Total: <strong>R$ 1.500</strong>. Parcela cessa após a 5ª.
+        </div>
+      </div>
+
+      <div class="pay-card live reveal right">
+        <div class="icon-big">🚀</div>
+        <div class="phase">Operação (depois do sistema no ar)</div>
+        <div class="price">R$ 400<small>/mês</small></div>
+        <div class="detail">
+          <strong>R$ 140</strong> — Hospedagem e infraestrutura<br>
+          <strong>R$ 260</strong> — Manutenção e suporte<br>
+          Começa quando o sistema entra no ar. <strong>Permanente</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline visual mês a mês -->
+    <div class="month-timeline reveal" style="margin-top: 50px;">
+      <h3 style="font-size:18px;color:var(--cyan);text-shadow:0 0 12px var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">⚡ Quanto entra na conta da clínica por mês</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:24px;">O sistema entra no ar em ~2 semanas, então a operação começa já no <strong style="color:var(--magenta);">mês 2</strong>. Entre os meses 2 e 5, os dois valores convivem.</p>
+
+      <div class="month-grid">
+        <div class="month-cell phase-dev-only">
+          <div class="month-num">Mês 1</div>
+          <div class="month-stack">
+            <div class="bar bar-dev"><span>R$ 300</span> Desenvolvimento</div>
+          </div>
+          <div class="month-total">R$ 300</div>
+        </div>
+
+        <div class="month-cell phase-overlap">
+          <div class="month-num">Meses 2 a 5</div>
+          <div class="month-stack">
+            <div class="bar bar-dev"><span>R$ 300</span> Desenvolvimento</div>
+            <div class="bar bar-live"><span>R$ 400</span> Operação</div>
+          </div>
+          <div class="month-total highlighted">R$ 700</div>
+          <div class="month-note">⚠️ Período de sobreposição — os dois valores somam</div>
+        </div>
+
+        <div class="month-cell phase-live-only">
+          <div class="month-num">Mês 6 em diante</div>
+          <div class="month-stack">
+            <div class="bar bar-live"><span>R$ 400</span> Operação</div>
+          </div>
+          <div class="month-total">R$ 400</div>
+          <div class="month-note">Desenvolvimento quitado</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<style>
+  /* === MONTH TIMELINE === */
+  .month-grid {
+    display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 16px;
+  }
+  .month-cell {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(0, 240, 255, 0.15);
+    border-radius: 16px; padding: 20px 18px;
+    text-align: center; position: relative;
+    transition: all 0.3s;
+  }
+  .month-cell:hover { transform: translateY(-4px); }
+  .month-cell.phase-dev-only  { border-color: var(--cyan); }
+  .month-cell.phase-overlap   {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(255, 184, 0, 0.08), rgba(255,255,255,0.02));
+    box-shadow: 0 0 30px rgba(255, 184, 0, 0.25);
+  }
+  .month-cell.phase-live-only { border-color: var(--magenta); }
+
+  .month-num {
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 14px; font-weight: 700;
+  }
+  .month-stack {
+    display: flex; flex-direction: column; gap: 6px; margin: 14px 0;
+  }
+  .bar {
+    padding: 10px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; color: white;
+    display: flex; justify-content: space-between; align-items: center;
+    text-align: left;
+  }
+  .bar span { font-weight: 800; font-size: 16px; }
+  .bar-dev  {
+    background: linear-gradient(90deg, rgba(0,240,255,0.25), rgba(0,240,255,0.1));
+    border-left: 3px solid var(--cyan);
+    color: var(--cyan);
+    text-shadow: 0 0 8px rgba(0,240,255,0.5);
+  }
+  .bar-live {
+    background: linear-gradient(90deg, rgba(255,0,234,0.25), rgba(255,0,234,0.1));
+    border-left: 3px solid var(--magenta);
+    color: var(--magenta);
+    text-shadow: 0 0 8px rgba(255,0,234,0.5);
+  }
+  .month-total {
+    font-size: 32px; font-weight: 900;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px dashed rgba(255,255,255,0.1);
+    color: white; line-height: 1;
+  }
+  .month-total.highlighted {
+    color: var(--gold);
+    text-shadow: 0 0 20px var(--gold);
+    font-size: 38px;
+    animation: glowPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%, 100% { text-shadow: 0 0 20px var(--gold); }
+    50%      { text-shadow: 0 0 35px var(--gold), 0 0 50px rgba(255,184,0,0.5); }
+  }
+  .month-note {
+    margin-top: 10px; font-size: 11px;
+    color: var(--muted); letter-spacing: 0.5px;
+  }
+  .month-cell.phase-overlap .month-note { color: var(--gold); font-weight: 600; }
+
+  .math-box {
+    margin-top: 36px; padding: 28px 32px;
+    background: rgba(255,255,255,0.03);
+    border: 1px dashed rgba(0, 240, 255, 0.3);
+    border-radius: 16px; text-align: center;
+    font-family: "Courier New", monospace;
+  }
+  .math-line { color: var(--text); font-size: 15px; margin: 4px 0; opacity: 0.9; }
+  .math-op {
+    color: var(--cyan); font-size: 22px; font-weight: 900;
+    margin: 6px 0; text-shadow: 0 0 10px var(--cyan);
+  }
+  .math-result {
+    color: white; font-size: 18px; margin-top: 12px;
+    padding-top: 16px; border-top: 1px dashed rgba(255,255,255,0.15);
+  }
+  .math-result strong {
+    color: var(--green); font-size: 28px;
+    text-shadow: 0 0 14px var(--green);
+  }
+  .math-result small { color: var(--muted); font-size: 13px; display: block; margin-top: 4px; font-family: "Segoe UI", sans-serif; }
+
+  @media (max-width: 720px) {
+    .month-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<!-- 05 — ETAPAS DO DESENVOLVIMENTO -->
+<section class="block">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-num">// 05 — JORNADA DE CONSTRUÇÃO</div>
+      <h2 class="section-title">Como o sistema é feito.</h2>
+      <p class="section-subtitle">Quatro fases entregues incrementalmente. Cada uma libera funcionalidades já utilizáveis, sem precisar esperar tudo ficar pronto.</p>
+    </div>
+
+    <div class="journey">
+
+      <div class="journey-step reveal left">
+        <div class="phase-label">🔵 Fase 1 — Fundação</div>
+        <h3>Estrutura, login e recrutamento</h3>
+        <ul class="deliverables">
+          <li><strong>Setup completo da infraestrutura</strong> — banco Postgres em São Paulo, autenticação, storage seguro de anexos, políticas RLS</li>
+          <li><strong>Migração dos dados atuais</strong> — todos os candidatos do Notion/planilha importados pro novo sistema</li>
+          <li><strong>Tela de login</strong> com política de senha forte e bloqueio anti-bruteforce</li>
+          <li><strong>Troca de senha</strong> pelo próprio usuário, sem precisar pedir ajuda</li>
+          <li><strong>Recuperação de senha</strong> por e-mail com link de expiração</li>
+          <li><strong>Painel inicial</strong> com KPIs principais: candidatos ativos, funcionários, próximas provisões</li>
+          <li><strong>Módulo de Recrutamento</strong> completo com pipeline de 5 etapas, busca, filtros e ordenação</li>
+          <li><strong>Upload de anexos</strong> — CV (obrigatório) e certificado ABA (opcional) com preview inline</li>
+          <li><strong>Cadastro de candidato</strong> com modal seccionado (dados, disponibilidade, anexos, observações)</li>
+          <li><strong>Auto-save de rascunho</strong> a cada 30s para não perder digitação</li>
+        </ul>
+      </div>
+
+      <div class="journey-step reveal left">
+        <div class="phase-label">🟣 Fase 2 — Funcionários</div>
+        <h3>Cadastro contratual e gestão da equipe</h3>
+        <ul class="deliverables">
+          <li><strong>Tabela de funcionários</strong> com filtros por cargo, vínculo, especialidade e status</li>
+          <li><strong>Drawer lateral</strong> de ficha completa com 3 abas: Dados, Contrato, Documentos</li>
+          <li><strong>Wizard "Contratar candidato"</strong> em 3 passos que transforma candidato em funcionário sem retrabalho</li>
+          <li><strong>5 tipos de vínculo</strong>: CLT, Estagiário CLT, Estagiário Bolsa, PJ, RPA — com campos específicos para cada</li>
+          <li><strong>Valor base de remuneração</strong> por vínculo (salário, valor-hora ou valor-sessão)</li>
+          <li><strong>Disponibilidade declarada</strong> em formato dia × turno (manhã, tarde, integral)</li>
+          <li><strong>Upload de documentos contratuais</strong>: contrato, CTPS, RG, CPF, comprovante de residência, foto</li>
+          <li><strong>Status do funcionário</strong>: Ativo, Em Férias, Afastado, Desligado — com fluxo de desligamento (data + motivo)</li>
+          <li><strong>Histórico preservado</strong> mesmo após desligamento, para consulta e auditoria</li>
+          <li><strong>Sem dados bancários</strong> — sistema não armazena PIX, agência ou conta. Foco em gestão de RH, não em operação financeira.</li>
+        </ul>
+      </div>
+
+      <div class="journey-step reveal left">
+        <div class="phase-label">🟪 Fase 3 — Provisão Mensal</div>
+        <h3>O coração do sistema: relatório de quanto pagar</h3>
+        <ul class="deliverables">
+          <li><strong>3 fórmulas de cálculo</strong> — uma para cada modelo de remuneração (salário fixo, valor-hora, valor-sessão), com snapshot dos valores no momento</li>
+          <li><strong>Geração mensal em lote</strong> — clica e o sistema cria um rascunho para cada funcionário ativo</li>
+          <li><strong>Lançamentos do mês</strong>: horas trabalhadas, horas extras, faltas, sessões realizadas, sessões ABA, bônus, descontos</li>
+          <li><strong>Cálculo em tempo real</strong> dentro do modal, mostrando o valor provisionado enquanto edita</li>
+          <li><strong>Workflow simplificado</strong>: Aberto → Fechado, sem etapas extras de aprovação</li>
+          <li><strong>Relatório consolidado em PDF</strong> gerado automaticamente, com dados da clínica e totais por funcionário</li>
+          <li><strong>Data prevista inteligente</strong> — calcula a partir do dia de pagamento + ajusta para dia útil</li>
+          <li><strong>Alertas automáticos</strong> de competências em aberto e provisões pendentes</li>
+          <li><strong>Exportação CSV</strong> para enviar ao contador ou financeiro da clínica</li>
+          <li><strong>Histórico completo</strong> por funcionário com totais anuais</li>
+          <li><strong>Sem operação financeira</strong> — sistema apenas <em>projeta</em> os valores; o pagamento real é executado fora do sistema, pelo fluxo habitual da clínica.</li>
+        </ul>
+      </div>
+
+      <div class="journey-step reveal left">
+        <div class="phase-label">🟢 Fase 4 — Polimento</div>
+        <h3>Refinamento, testes e entrega</h3>
+        <ul class="deliverables">
+          <li><strong>Painel completo</strong> com gráficos de candidatos por etapa e funcionários por vínculo</li>
+          <li><strong>Sistema de alertas visuais</strong>: candidatos parados, funcionários sem disponibilidade, documentos faltando</li>
+          <li><strong>Tela de Configurações</strong> com cargos, especialidades, feriados, gestão de usuários</li>
+          <li><strong>Exportação CSV</strong> disponível em todas as listagens</li>
+          <li><strong>Histórico de auditoria</strong> registrando criação, edição e aprovação de pagamentos</li>
+          <li><strong>Documentos LGPD</strong>: Política de Privacidade, Termos de Uso e ROPA prontos para uso</li>
+          <li><strong>Testes manuais</strong> com a equipe da clínica em ambiente de produção</li>
+          <li><strong>Treinamento</strong>: 1 sessão de até 1h com toda a equipe que vai usar o sistema</li>
+          <li><strong>Documentação de uso</strong> em PDF — manual rápido com prints de cada tela</li>
+          <li><strong>Entrega final</strong> e início da operação em produção</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- 06 — MANUTENÇÃO -->
+<section class="block">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-num">// 06 — MANUTENÇÃO</div>
+      <h2 class="section-title">O que está no R$ 400/mês.</h2>
+      <p class="section-subtitle">Hospedagem completa + manutenção contínua. Você não precisa se preocupar com nada técnico — é só usar.</p>
+    </div>
+
+    <div class="maint-grid">
+      <div class="maint-card reveal delay-1"><strong>🌐 Hospedagem completa</strong><span>Servidor, banco de dados, anexos, CDN, SSL, backups diários automáticos.</span></div>
+      <div class="maint-card reveal delay-1"><strong>👁️ Monitoramento 24/7</strong><span>Alertas automáticos se algo cair — você fica sabendo antes da clínica.</span></div>
+      <div class="maint-card reveal delay-2"><strong>🐛 Correção de bugs</strong><span>Qualquer problema reportado é corrigido sem custo adicional.</span></div>
+      <div class="maint-card reveal delay-2"><strong>✏️ Pequenos ajustes e relatórios</strong><span>Alterações de texto, cores, campos opcionais e novos relatórios pontuais — inclusos.</span></div>
+      <div class="maint-card reveal delay-3"><strong>🔒 Atualizações de segurança</strong><span>Manter o sistema protegido contra novas ameaças, sempre.</span></div>
+      <div class="maint-card reveal delay-3"><strong>💬 Suporte humano</strong><span>WhatsApp e e-mail. Resposta em até 24h em dias úteis.</span></div>
+      <div class="maint-card reveal delay-4"><strong>📜 LGPD atualizada</strong><span>Documentos legais atualizados conforme mudanças regulatórias.</span></div>
+      <div class="maint-card reveal delay-4"><strong>💾 Backups + Export</strong><span>Dados sempre exportáveis em CSV — sem trava de fornecedor.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ASSINATURA -->
+<div class="container">
+  <div class="sign reveal">
+    <div class="label">Aceite da Proposta</div>
+    <div class="line">Rafael Santos</div>
+    <div class="role">Desenvolvedor de Software</div>
+  </div>
+</div>
+
+<footer>
+  <span>SISTEMA DE RH</span> &nbsp;·&nbsp; Proposta v2.0 &nbsp;·&nbsp; 14/05/2026 &nbsp;·&nbsp; Confidencial
+</footer>
+
+<script>
+  // Reveal on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -80px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

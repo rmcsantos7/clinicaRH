@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escopo — Sistema RH Clínica</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #1A4E6B;
+    --secondary: #2E86AB;
+    --light: #E0F2FE;
+    --bg: #F0F4F8;
+    --text: #1A1A2E;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --success: #22C55E;
+    --warn: #F59E0B;
+    --danger: #EF4444;
+    --purple: #8B5CF6;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  .header {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+    padding: 60px 24px 50px;
+    text-align: center;
+  }
+  .header h1 { font-size: 36px; font-weight: 800; margin-bottom: 8px; }
+  .header .subtitle { font-size: 18px; opacity: 0.9; margin-bottom: 24px; }
+  .header .meta {
+    display: inline-flex; gap: 24px; font-size: 13px;
+    background: rgba(255,255,255,0.15); padding: 10px 20px; border-radius: 30px;
+  }
+  nav.toc {
+    background: white; border-radius: 12px; padding: 20px 28px; margin: -30px auto 30px;
+    max-width: 1052px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    position: relative; z-index: 10;
+  }
+  nav.toc h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+  nav.toc ol { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; counter-reset: tocnum; }
+  nav.toc ol li { counter-increment: tocnum; }
+  nav.toc ol li a { color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 600; padding: 4px 0; display: block; }
+  nav.toc ol li a::before { content: counter(tocnum) ". "; color: var(--muted); font-weight: 400; }
+  nav.toc ol li a:hover { color: var(--secondary); }
+  section { background: white; border-radius: 12px; padding: 32px 36px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  section h2 {
+    font-size: 24px; color: var(--primary); border-bottom: 3px solid var(--secondary);
+    padding-bottom: 10px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+  }
+  section h3 { font-size: 18px; color: var(--primary); margin: 24px 0 12px; font-weight: 700; }
+  section h4 { font-size: 15px; color: var(--primary); margin: 18px 0 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+  p { margin-bottom: 12px; }
+  ul, ol { margin: 8px 0 16px 24px; }
+  li { margin-bottom: 6px; }
+  code { background: var(--light); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-size: 0.92em; font-family: "Consolas", "Courier New", monospace; }
+  pre {
+    background: #0F172A; color: #E2E8F0; padding: 16px; border-radius: 8px;
+    overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.5;
+    font-family: "Consolas", "Courier New", monospace;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 13.5px; }
+  th { background: var(--primary); color: white; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  tr:hover td { background: var(--light); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+  .badge.req { background: #fee2e2; color: #b91c1c; }
+  .badge.opt { background: #f1f5f9; color: #64748b; }
+  .badge.new { background: #ede9fe; color: #6d28d9; }
+  .callout {
+    background: linear-gradient(90deg, var(--light), white);
+    border-left: 4px solid var(--secondary);
+    padding: 14px 18px; border-radius: 6px; margin: 16px 0; font-size: 14px;
+  }
+  .callout.warn { background: #fef9c3; border-color: var(--warn); }
+  .callout.danger { background: #fee2e2; border-color: var(--danger); }
+  .callout.success { background: #dcfce7; border-color: var(--success); }
+  .wireframe {
+    background: #1e293b; color: #cbd5e1; padding: 18px 20px; border-radius: 8px;
+    font-family: "Consolas", "Courier New", monospace; font-size: 12px; line-height: 1.5;
+    overflow-x: auto; margin: 12px 0; white-space: pre;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card-mini {
+    background: #F8FAFC; border-left: 3px solid var(--secondary);
+    padding: 12px 16px; border-radius: 6px;
+  }
+  .card-mini strong { color: var(--primary); }
+  footer { text-align: center; padding: 40px 24px; color: var(--muted); font-size: 13px; }
+  .anchor { display: block; position: relative; top: -20px; visibility: hidden; }
+  @media (max-width: 720px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    section { padding: 22px 18px; }
+    .header { padding: 40px 18px; }
+    .header h1 { font-size: 26px; }
+  }
+  @media print {
+    body { background: white; font-size: 12px; }
+    section { box-shadow: none; border: 1px solid var(--border); page-break-inside: avoid; }
+    .header { background: var(--primary) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    nav.toc { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏥 Sistema de RH — Clínica de Psicologia</h1>
+  <div class="subtitle">Escopo Técnico Detalhado</div>
+  <div class="meta">
+    <span><strong>Versão:</strong> 1.0</span>
+    <span><strong>Data:</strong> 14/05/2026</span>
+    <span><strong>Stack:</strong> HTML + Supabase + Cloudflare</span>
+  </div>
+</div>
+
+<div class="container">
+
+<nav class="toc">
+  <h3>📑 Sumário</h3>
+  <ol>
+    <li><a href="#s1">Visão Geral</a></li>
+    <li><a href="#s2">Stack e Arquitetura</a></li>
+    <li><a href="#s3">Módulos</a></li>
+    <li><a href="#s4">Modelo de Dados</a></li>
+    <li><a href="#s5">Regras de Negócio</a></li>
+    <li><a href="#s6">UI / UX</a></li>
+    <li><a href="#s7">Permissões</a></li>
+    <li><a href="#s8">Anexos (Storage)</a></li>
+    <li><a href="#s9">Notificações</a></li>
+    <li><a href="#s10">Fluxos Principais</a></li>
+    <li><a href="#s11">Roadmap</a></li>
+    <li><a href="#s12">Checklist de Aceite</a></li>
+    <li><a href="#s13">Riscos</a></li>
+    <li><a href="#s14">Segurança e LGPD</a></li>
+    <li><a href="#s15">Glossário</a></li>
+  </ol>
+</nav>
+
+<section>
+  <span class="anchor" id="s1"></span>
+  <h2>1. Visão Geral</h2>
+  <p>Sistema web para gestão completa do ciclo de RH de uma clínica de psicologia — do recrutamento à folha de pagamento. Evolução do app atual <code>entrevistas_clinica.html</code>, mantendo o padrão visual.</p>
+
+  <h3>1.1 Objetivos</h3>
+  <ul>
+    <li>Centralizar candidatos e funcionários em um lugar só.</li>
+    <li>Eliminar planilhas paralelas (<code>Controle_Candidatos_Clinica.xlsx</code>).</li>
+    <li>Anexar documentos (CV, certificado ABA, contrato) junto do cadastro.</li>
+    <li><strong>Gerar relatório mensal de provisão de pagamentos</strong> por tipo de vínculo (CLT, PJ, RPA, Bolsista), considerando faltas, horas extras e sessões realizadas — para a clínica saber quanto vai pagar.</li>
+    <li>Avisar sobre datas previstas e pendências.</li>
+  </ul>
+
+  <h3>1.2 Fora do escopo</h3>
+  <ul>
+    <li>Módulo de agenda — apenas reusa o <strong>modelo de dados</strong> dia × horário para "Disponibilidade declarada".</li>
+    <li><strong>Operação financeira real</strong> — sistema não armazena dados bancários, não emite ordem de pagamento, não marca "pago". É apenas <strong>relatório de provisão</strong> para a clínica saber quanto deverá pagar a cada funcionário no mês.</li>
+    <li>Holerite legal com cálculo de INSS/IRRF — o cálculo fiscal oficial fica com o contador.</li>
+    <li>Bater ponto / controle de jornada em tempo real.</li>
+    <li><strong>Gestão de múltiplos usuários</strong> — sistema começa com um único usuário (a pessoa que vai operar). Multi-usuário é evolução futura.</li>
+    <li>App mobile nativo (web responsivo cobre).</li>
+  </ul>
+
+  <h3>1.3 Proteção de dados (resumo executivo)</h3>
+  <ul>
+    <li>Acesso <strong>somente com login e senha</strong> — não há tela pública.</li>
+    <li>Senhas nunca armazenadas em texto puro (bcrypt via Supabase Auth).</li>
+    <li>HTTPS obrigatório em toda comunicação.</li>
+    <li>Conformidade com <strong>LGPD</strong> (Lei 13.709/2018).</li>
+    <li>Detalhamento técnico completo na §14.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="anchor" id="s2"></span>
+  <h2>2. Stack e Arquitetura</h2>
+  <pre>┌─────────────────────────────────────────────────────────────┐
+│  Frontend: HTML/CSS/JS puro (single-file, ~3000 linhas)    │
+│  Hospedagem: Cloudflare Pages (grátis)                      │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │  HTTPS + JWT
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  Supabase (região São Paulo)                                │
+│  ├── Postgres (banco de dados)                              │
+│  ├── Auth (login e-mail/senha)                              │
+│  ├── Storage (CVs, certificados, contratos)                 │
+│  └── PostgREST (API REST automática)                        │
+└─────────────────────────────────────────────────────────────┘</pre>
+
+  <h3>2.1 Justificativas técnicas</h3>
+  <ul>
+    <li><strong>Single-file HTML</strong> — simplicidade de deploy, sem build step, fácil manutenção.</li>
+    <li><strong>Supabase</strong> — Postgres real + Auth + Storage prontos, sem escrever back-end.</li>
+    <li><strong>Cloudflare Pages</strong> — grátis, CDN global, deploy via git push.</li>
+    <li><strong>RLS (Row Level Security)</strong> — segurança no banco; cada usuário só vê o que pode.</li>
+    <li><strong>Região São Paulo</strong> — dado nunca sai do Brasil, simplifica LGPD.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="anchor" id="s3"></span>
+  <h2>3. Módulos</h2>
+  <pre>🏥 Sistema RH — Clínica
+├── 🔐 Login (usuário único + trocar senha)
+├── 📊 Painel
+├── 📋 Recrutamento (5 abas: pipeline de candidatos)
+├── 👥 Funcionários (4 abas: por status)
+├── 📈 Provisão Mensal (relatório de quanto pagar)
+└── ⚙️ Configurações (clínica, cargos, especialidades, feriados)</pre>
+</section>
+
+<section>
+  <span class="anchor" id="s4"></span>
+  <h2>4. Modelo de Dados (Postgres)</h2>
+
+  <h3>4.1 Usuário do sistema</h3>
+  <p>Sistema começa com <strong>um único usuário</strong> — a pessoa que vai operar o sistema na clínica. Não há tabela de usuários custom: usamos diretamente o <code>auth.users</code> do Supabase. O usuário pode <strong>trocar a própria senha</strong> a qualquer momento. Criação de novos usuários é manual, feita diretamente no painel do Supabase (fora do escopo da UI).</p>
+
+  <h3>4.2 Tabela <code>candidatos</code></h3>
+  <p>Pipeline de recrutamento. Herda campos do app atual + novos.</p>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrig.</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>uuid (PK)</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>nome</code></td><td>text</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>cargo</code></td><td>text</td><td><span class="badge req">✓</span></td><td>Ex: "Psicóloga ABA"</td></tr>
+      <tr><td><code>tipo</code></td><td>enum</td><td><span class="badge req">✓</span></td><td><code>Formada</code> ou <code>Estudante</code></td></tr>
+      <tr><td><code>semestre</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>Só se tipo=Estudante</td></tr>
+      <tr><td><code>telefone</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>Máscara <code>(11) 99999-0000</code></td></tr>
+      <tr><td><code>email</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>Validar formato</td></tr>
+      <tr><td><code>pretensao_salarial</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Em R$</td></tr>
+      <tr><td><code>cv_recebido_por</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>WhatsApp, Indicação, etc</td></tr>
+      <tr><td><code>tem_aba</code></td><td>enum</td><td><span class="badge opt">opc</span></td><td>Sim / Não / Em andamento</td></tr>
+      <tr><td><code>especialidades</code></td><td>text[]</td><td><span class="badge opt">opc</span></td><td><span class="badge new">NOVO</span> Multi-select</td></tr>
+      <tr><td><code>vinculo_desejado</code></td><td>enum</td><td><span class="badge opt">opc</span></td><td><span class="badge new">NOVO</span> CLT/PJ/RPA/Bolsista</td></tr>
+      <tr><td><code>dias_disponiveis</code></td><td>text[]</td><td><span class="badge opt">opc</span></td><td>[Seg, Ter, Qua, Qui, Sex]</td></tr>
+      <tr><td><code>horarios_disponiveis</code></td><td>jsonb</td><td><span class="badge opt">opc</span></td><td>Ver §4.7</td></tr>
+      <tr><td><code>data_entrevista</code></td><td>timestamptz</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>etapa</code></td><td>enum</td><td><span class="badge req">✓</span></td><td>Ver §5.1</td></tr>
+      <tr><td><code>observacoes</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>Multi-linha</td></tr>
+      <tr><td><code>cv_url</code></td><td>text</td><td><span class="badge opt">opc</span></td><td><span class="badge new">NOVO</span> Path Storage</td></tr>
+      <tr><td><code>certificado_aba_url</code></td><td>text</td><td><span class="badge opt">opc</span></td><td><span class="badge new">NOVO</span> Path Storage</td></tr>
+      <tr><td><code>funcionario_id</code></td><td>uuid (FK)</td><td><span class="badge opt">opc</span></td><td>Preenchido ao contratar</td></tr>
+      <tr><td><code>criado_em</code></td><td>timestamptz</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>atualizado_em</code></td><td>timestamptz</td><td><span class="badge req">✓</span></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.3 Tabela <code>funcionarios</code></h3>
+  <p>Pessoas efetivamente contratadas.</p>
+
+  <h4>Dados pessoais</h4>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrig.</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>uuid (PK)</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>candidato_id</code></td><td>uuid (FK)</td><td><span class="badge opt">opc</span></td><td>Origem</td></tr>
+      <tr><td><code>nome</code></td><td>text</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>cpf</code></td><td>text</td><td><span class="badge req">✓</span></td><td>Único</td></tr>
+      <tr><td><code>rg</code></td><td>text</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>data_nascimento</code></td><td>date</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>telefone</code></td><td>text</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>email</code></td><td>text</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>endereco</code></td><td>jsonb</td><td><span class="badge opt">opc</span></td><td>cep, rua, num, bairro, cidade, uf</td></tr>
+      <tr><td><code>foto_url</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>Avatar</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Dados contratuais</h4>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrig.</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>cargo</code></td><td>text</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>especialidades</code></td><td>text[]</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>registro_profissional</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>CRP, COREN, etc</td></tr>
+      <tr><td><code>tipo_contrato</code></td><td>enum</td><td><span class="badge req">✓</span></td><td>CLT/Estag_CLT/Estag_Bolsa/PJ/RPA</td></tr>
+      <tr><td><code>data_admissao</code></td><td>date</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>data_desligamento</code></td><td>date</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>motivo_desligamento</code></td><td>text</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>status</code></td><td>enum</td><td><span class="badge req">✓</span></td><td>Ativo/Férias/Afastado/Desligado</td></tr>
+      <tr><td><code>carga_horaria_mensal</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>220 padrão CLT</td></tr>
+      <tr><td><code>dia_pagamento</code></td><td>int</td><td><span class="badge req">✓</span></td><td>1-31 ou 0=último útil — apenas referência para o relatório</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>Sem dados bancários:</strong> o sistema não armazena chave PIX, agência, conta. A clínica continua usando seu fluxo financeiro habitual — o sistema só calcula <em>quanto pagar</em>, não <em>como pagar</em>.
+  </div>
+
+  <h4>Remuneração</h4>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrig.</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>salario_base</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>CLT/Bolsa: fixo mensal</td></tr>
+      <tr><td><code>valor_hora</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>PJ/RPA por hora</td></tr>
+      <tr><td><code>valor_sessao</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>PJ/RPA por sessão</td></tr>
+      <tr><td><code>adicional_aba</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Por sessão ABA</td></tr>
+      <tr><td><code>beneficios</code></td><td>jsonb</td><td><span class="badge opt">opc</span></td><td>{vt, vr, plano_saude}</td></tr>
+      <tr><td><code>disponibilidade</code></td><td>jsonb</td><td><span class="badge opt">opc</span></td><td>Modelo CALC — §4.7</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Anexos</h4>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>cv_url</code></td><td>text</td><td>CV</td></tr>
+      <tr><td><code>certificado_aba_url</code></td><td>text</td><td>Certificado de curso ABA</td></tr>
+      <tr><td><code>contrato_url</code></td><td>text</td><td>Contrato assinado</td></tr>
+      <tr><td><code>ctps_url</code></td><td>text</td><td>Carteira de trabalho (CLT)</td></tr>
+      <tr><td><code>rg_url</code></td><td>text</td><td></td></tr>
+      <tr><td><code>cpf_url</code></td><td>text</td><td></td></tr>
+      <tr><td><code>comprovante_residencia_url</code></td><td>text</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.4 Tabela <code>provisoes</code></h3>
+  <p>Um registro por funcionário × competência (mês/ano). Representa o <strong>valor provisionado</strong> — quanto a clínica deve pagar ao funcionário naquele mês, considerando faltas, horas extras, sessões realizadas, etc. <strong>Não é registro de pagamento efetuado</strong> — é projeção/relatório.</p>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrig.</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>uuid (PK)</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>funcionario_id</code></td><td>uuid (FK)</td><td><span class="badge req">✓</span></td><td></td></tr>
+      <tr><td><code>competencia</code></td><td>text</td><td><span class="badge req">✓</span></td><td>Formato YYYY-MM</td></tr>
+      <tr><td><code>tipo_contrato_snapshot</code></td><td>enum</td><td><span class="badge req">✓</span></td><td>Snapshot</td></tr>
+      <tr><td><code>salario_base</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Snapshot</td></tr>
+      <tr><td><code>valor_hora</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Snapshot</td></tr>
+      <tr><td><code>valor_sessao</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Snapshot</td></tr>
+      <tr><td><code>horas_trabalhadas</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Lançamento manual</td></tr>
+      <tr><td><code>horas_extras</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Lançamento manual</td></tr>
+      <tr><td><code>faltas</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Dias ou horas de falta</td></tr>
+      <tr><td><code>sessoes_realizadas</code></td><td>int</td><td><span class="badge opt">opc</span></td><td>Lançamento manual</td></tr>
+      <tr><td><code>sessoes_aba</code></td><td>int</td><td><span class="badge opt">opc</span></td><td>Lançamento manual</td></tr>
+      <tr><td><code>bonus</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>descontos</code></td><td>numeric</td><td><span class="badge opt">opc</span></td><td>Faltas, adiantamentos, etc</td></tr>
+      <tr><td><code>descricao_descontos</code></td><td>text</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>beneficios_snapshot</code></td><td>jsonb</td><td><span class="badge opt">opc</span></td><td></td></tr>
+      <tr><td><code>valor_provisionado</code></td><td>numeric</td><td><span class="badge req">✓</span></td><td>Calculado — quanto a clínica deve pagar</td></tr>
+      <tr><td><code>status</code></td><td>enum</td><td><span class="badge req">✓</span></td><td><code>Aberto</code> / <code>Fechado</code> (relatório finalizado)</td></tr>
+      <tr><td><code>data_prevista</code></td><td>date</td><td><span class="badge req">✓</span></td><td>Calculada</td></tr>
+      <tr><td><code>relatorio_url</code></td><td>text</td><td><span class="badge opt">opc</span></td><td>PDF do relatório gerado</td></tr>
+      <tr><td><code>observacoes</code></td><td>text</td><td><span class="badge opt">opc</span></td><td></td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    Não há campos <code>data_efetiva</code>, <code>comprovante_url</code> nem status <code>Pago</code>. O pagamento real é executado fora do sistema, pelo fluxo financeiro da clínica.
+  </div>
+
+  <h3>4.5 Tabela <code>configuracoes</code></h3>
+  <p>Singleton com parâmetros do sistema (nome da clínica, CNPJ, carga padrão, feriados, cargos/especialidades disponíveis).</p>
+
+  <h3>4.6 Tabela <code>historico</code></h3>
+  <p>Log de auditoria — registra criação/edição/exclusão de candidatos, funcionários e pagamentos. Inclui usuário, ação, dados antes/depois, timestamp.</p>
+
+  <h3>4.7 Formato de <code>disponibilidade</code> (reusa modelo CALC)</h3>
+  <p>Dia da semana × bloco de horário entre 08:00–18:00.</p>
+  <pre>{
+  "Seg": ["manha", "tarde"],
+  "Ter": ["manha"],
+  "Qua": ["tarde"],
+  "Qui": [],
+  "Sex": ["integral"]
+}</pre>
+  <div class="callout">
+    <strong>Decisão MVP:</strong> começar com turnos (manhã/tarde/integral) — UI mais simples. Migrar para blocos de 10 min se cliente pedir.
+  </div>
+</section>
+
+<section>
+  <span class="anchor" id="s5"></span>
+  <h2>5. Regras de Negócio</h2>
+
+  <h3>5.1 Etapas do candidato</h3>
+  <pre>CV recebido
+   ↓
+Agendada Triagem
+   ↓
+Entrevista Agendada
+   ↓
+Aprovada ─→ Aguardando Documentação ─→ Contratada (vira Funcionário)
+   ↓
+Reprovada / Declinou / Sem Disponibilidade / Banco</pre>
+
+  <h3>5.2 Transição "Contratada → Funcionário"</h3>
+  <p>Ao mover candidato para <code>Contratada</code>, abre wizard de 3 passos:</p>
+  <ol>
+    <li><strong>Passo 1:</strong> confirmar/completar dados pessoais (puxa do candidato)</li>
+    <li><strong>Passo 2:</strong> preencher dados contratuais (tipo, salário, dia de pagamento)</li>
+    <li><strong>Passo 3:</strong> upload de documentos (contrato, RG, CPF)</li>
+  </ol>
+  <p>Cria registro em <code>funcionarios</code>, vincula ao candidato e arquiva.</p>
+
+  <h3>5.3 Cálculo do <code>valor_provisionado</code> por tipo de contrato</h3>
+
+  <h4>CLT / Estagiário CLT / Bolsista</h4>
+  <pre>base = salario_base
+     - (faltas × (salario_base / carga_horaria_mensal))
+     + (horas_extras × (salario_base / carga_horaria_mensal) × 1.5)
+     + (sessoes_aba × adicional_aba)
+     + bonus
+     + soma(beneficios)
+
+valor_provisionado = base - descontos</pre>
+
+  <h4>PJ por hora</h4>
+  <pre>base = (horas_trabalhadas × valor_hora)
+     + (sessoes_aba × adicional_aba)
+     + bonus
+
+valor_provisionado = base - descontos</pre>
+
+  <h4>PJ por sessão / RPA</h4>
+  <pre>base = (sessoes_realizadas × valor_sessao)
+     + (sessoes_aba × adicional_aba)
+     + bonus
+
+valor_provisionado = base - descontos</pre>
+
+  <div class="callout warn">
+    Cálculo de INSS/IRRF fica com o contador. Sistema apenas <strong>provisiona</strong> quanto a clínica deve desembolsar — o pagamento efetivo é executado fora do sistema.
+  </div>
+
+  <h3>5.4 Cálculo de <code>data_prevista</code> de pagamento</h3>
+  <ol>
+    <li>Pega <code>competencia + dia_pagamento</code></li>
+    <li>Se <code>dia_pagamento == 0</code>: usa último dia útil do mês</li>
+    <li>Senão: usa o dia X do mês seguinte (folha de maio paga em junho)</li>
+    <li>Se cair em sábado/domingo/feriado: antecipa para o dia útil anterior</li>
+  </ol>
+
+  <h3>5.5 Fechamento mensal (geração do relatório)</h3>
+  <ol>
+    <li>Usuário escolhe competência (ex: 2026-05)</li>
+    <li>Sistema lista funcionários <strong>Ativos</strong> naquela competência</li>
+    <li>Cria registro <code>provisao</code> em <code>Aberto</code> com valores base preenchidos</li>
+    <li>Usuário ajusta horas/faltas/sessões/descontos individualmente</li>
+    <li>Após revisar, marca a competência como <code>Fechado</code> e gera o PDF do relatório</li>
+    <li>Relatório pode ser exportado em PDF/CSV para uso fora do sistema (financeiro, contador)</li>
+  </ol>
+
+  <h3>5.6 Validações</h3>
+  <ul>
+    <li>Não pode criar 2 provisões pra mesmo funcionário × competência</li>
+    <li>Funcionário desligado não entra em meses posteriores ao desligamento</li>
+    <li>Provisão <code>Fechada</code> pode ser reaberta (sem reverter pagamentos — não há pagamento no sistema)</li>
+    <li>CPF único entre funcionários</li>
+    <li>E-mail válido em candidatos e funcionários</li>
+  </ul>
+</section>
+
+<section>
+  <span class="anchor" id="s6"></span>
+  <h2>6. UI / UX</h2>
+
+  <h3>6.1 Princípios de design</h3>
+  <ul>
+    <li><strong>Continuidade visual</strong> com o app atual: paleta azul, cards, badges arredondados.</li>
+    <li><strong>Densidade alta</strong> — uso diário, sem scroll desnecessário.</li>
+    <li><strong>Mobile responsivo</strong>, otimizado para desktop (uso primário em recepção/RH).</li>
+    <li><strong>Feedback imediato</strong>: toast no canto superior para cada ação.</li>
+    <li><strong>Confirmação em ações destrutivas</strong> (excluir, desligar, reverter pagamento).</li>
+  </ul>
+
+  <h3>6.2 Paleta de cores</h3>
+  <table>
+    <tbody>
+      <tr><td>Primário</td><td><code>#1A4E6B</code></td><td>Header, botões principais</td></tr>
+      <tr><td>Secundário</td><td><code>#2E86AB</code></td><td>Hover, badges ativos</td></tr>
+      <tr><td>Sucesso</td><td><code>#22C55E</code></td><td>Aprovado, pago, ativo</td></tr>
+      <tr><td>Atenção</td><td><code>#F59E0B</code></td><td>Rascunho, aguardando</td></tr>
+      <tr><td>Erro</td><td><code>#EF4444</code></td><td>Atrasado, reprovado</td></tr>
+      <tr><td>Roxo</td><td><code>#8B5CF6</code></td><td>Ações secundárias</td></tr>
+      <tr><td>Fundo</td><td><code>#F0F4F8</code></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h3>6.3 Tipografia</h3>
+  <p>Família: <code>Arial, sans-serif</code> (mesma do app atual). Tamanhos: 10px (label), 12px (corpo pequeno), 14px (corpo), 18px (h2), 26px (cards de número), 32px (h1).</p>
+
+  <h3>6.4 Tela: Login</h3>
+  <div class="wireframe">┌─────────────────────────────────────────────┐
+│                                             │
+│              🏥                             │
+│        Sistema RH — Clínica                 │
+│                                             │
+│    ┌─────────────────────────────────┐      │
+│    │ E-mail                          │      │
+│    └─────────────────────────────────┘      │
+│    ┌─────────────────────────────────┐      │
+│    │ Senha                       👁  │      │
+│    └─────────────────────────────────┘      │
+│                                             │
+│    ☐ Manter conectado neste dispositivo     │
+│                                             │
+│    [    🔐 Entrar    ]                      │
+│                                             │
+│    Esqueci minha senha                      │
+│                                             │
+│    🔒 Conexão segura HTTPS                  │
+└─────────────────────────────────────────────┘</div>
+
+  <ul>
+    <li>Validação de e-mail no formato</li>
+    <li>Senha mascarada, ícone 👁 alterna visibilidade</li>
+    <li>"Esqueci minha senha" envia link via Supabase (expira 1h)</li>
+    <li>"Manter conectado" estende sessão de 1h para 30 dias</li>
+    <li><strong>5 tentativas erradas em 15 min → bloqueio de 30 min</strong></li>
+    <li><strong>Sem cadastro público</strong> — usuário único criado manualmente no setup</li>
+    <li><strong>Sem login com Google/social</strong> — decisão de segurança</li>
+  </ul>
+
+  <h4>Troca de senha</h4>
+  <p>No menu do usuário (canto superior direito da tela), opção <strong>"Trocar minha senha"</strong>:</p>
+  <ul>
+    <li>Pede senha atual + nova senha + confirmação</li>
+    <li>Aplica a política de senha forte (10+ caracteres, maiúscula, minúscula, número)</li>
+    <li>Confirmação por toast e logout automático em outros dispositivos</li>
+  </ul>
+
+  <h3>6.5 Política de senha</h3>
+  <ul>
+    <li>Mínimo <strong>10 caracteres</strong></li>
+    <li>Pelo menos 1 maiúscula, 1 minúscula, 1 número</li>
+    <li>Não pode conter nome ou e-mail do usuário</li>
+    <li>Indicador visual de força (fraca/média/forte)</li>
+  </ul>
+
+  <h3>6.6 Sessão</h3>
+  <ul>
+    <li>JWT do Supabase, expiração de <strong>1h</strong></li>
+    <li>Refresh automático até 30 dias com "Manter conectado"</li>
+    <li><strong>Logout automático após 2h de inatividade</strong></li>
+  </ul>
+
+  <h3>6.7 Tela: Painel</h3>
+  <div class="wireframe">┌────────────────────────────────────────────────────────────────┐
+│  🏥 Sistema RH — Clínica          [Maria 👤▼]                  │
+├────────────────────────────────────────────────────────────────┤
+│  📊 Painel | 📋 Recrutamento | 👥 Funcionários | 💰 Pagamentos │
+├────────────────────────────────────────────────────────────────┤
+│  ┌──────┬──────┬──────┬──────┬──────┬──────┐                  │
+│  │ 12   │ 8    │ 25   │ 3    │ R$   │ 2    │                  │
+│  │ Cand.│ Em   │ Func.│ Pag. │ 48k  │ Pag. │                  │
+│  │ Ativ.│ Triag│ Ativ.│ Próx.│ Mês  │ Atras│                  │
+│  └──────┴──────┴──────┴──────┴──────┴──────┘                  │
+│                                                                │
+│  ┌─────────────────────────┬────────────────────────────────┐  │
+│  │ Próximos pagamentos     │ Alertas                        │  │
+│  │ • João Silva — 15/06    │ ⚠️ 2 pagamentos atrasados      │  │
+│  │   R$ 3.500 — em 2 dias  │ ⚠️ 3 func. sem disponib.       │  │
+│  │ • Ana Lima — 20/06      │ 📋 5 candidatos parados +15d   │  │
+│  └─────────────────────────┴────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────────┘</div>
+
+  <p>Cards de KPI clicáveis (levam à aba correspondente): Candidatos ativos, Em triagem, Funcionários, Pagamentos próximos (7 dias), Total da folha do mês, Pagamentos atrasados.</p>
+
+  <h3>6.8 Tela: Recrutamento</h3>
+  <div class="wireframe">┌────────────────────────────────────────────────────────────────┐
+│  📋 CV Recebido (5) | ⏳ Em Andamento (8) | ✅ Aprovação (2)   │
+│  | 🚫 Encerrados (12) | 🗂️ Banco (45)                          │
+├────────────────────────────────────────────────────────────────┤
+│  🔍 [Buscar...] [Etapa ▼] [Tipo ▼] [Vínculo ▼] [Dia ▼]         │
+│                                          [+ Novo Candidato]    │
+├────────────────────────────────────────────────────────────────┤
+│  Nome ↕  | Cargo ↕ | Vínculo | Tipo | Disp. | Entr. | Etapa ↕ │
+│  Ana S.  | Psicó.  | [PJ]    | Form.| S T Q | 12/06 | [CV]    │
+│          | 📎 CV    📎 ABA                          [✏️] [🗑️] │
+└────────────────────────────────────────────────────────────────┘</div>
+
+  <h3>6.9 Modal: Cadastro de Candidato</h3>
+  <p>Seções colapsáveis em acordeão:</p>
+  <ul>
+    <li><strong>👤 Dados pessoais e profissionais</strong> — nome, cargo, tipo, semestre, telefone, e-mail, pretensão salarial, vínculo desejado, especialidades, ABA</li>
+    <li><strong>📅 Disponibilidade</strong> — dias (Seg–Sex) × turnos (manhã/tarde/integral)</li>
+    <li><strong>📎 Anexos</strong> — upload de CV (obrigatório) e certificado ABA (opcional)</li>
+    <li><strong>📝 Etapa e observações</strong> — etapa atual, data de entrevista, observações livres</li>
+  </ul>
+  <p>Auto-save de rascunho a cada 30s. Botão "Contratar este candidato" aparece se etapa = Aprovada.</p>
+
+  <h3>6.10 Tela: Funcionários</h3>
+  <div class="wireframe">┌────────────────────────────────────────────────────────────────┐
+│  ✅ Ativos (25) | 🏖️ Férias (2) | 🤕 Afastados (1) | 🚫 Deslig.│
+├────────────────────────────────────────────────────────────────┤
+│  🔍 [Buscar] [Cargo ▼] [Vínculo ▼] [Especialidade ▼]           │
+│                                       [+ Novo Funcionário]     │
+├────────────────────────────────────────────────────────────────┤
+│  Foto | Nome           | Cargo    | Vínculo | Admissão | Próx │
+│  👤   | Ana Silva      | Psicól.  | [PJ]    | 12/03/24 | 05/06│
+│       | CRP 06/12345                                          │
+│       | 📎📎📎                            [✏️] [💰] [🚫]      │
+└────────────────────────────────────────────────────────────────┘</div>
+
+  <h3>6.11 Drawer: Ficha do Funcionário</h3>
+  <p>Drawer lateral de 600px com 4 abas internas:</p>
+  <div class="grid-2">
+    <div class="card-mini"><strong>👤 Dados</strong><br>Pessoais, contato, endereço, foto</div>
+    <div class="card-mini"><strong>📄 Contrato</strong><br>Cargo, vínculo, datas, salário, dia/forma de pagamento, dados bancários, disponibilidade</div>
+    <div class="card-mini"><strong>📎 Docs</strong><br>Anexos: CV, certificado ABA, contrato, CTPS, RG, CPF, comprovante</div>
+    <div class="card-mini"><strong>💰 Pgtos</strong><br>Histórico de pagamentos do funcionário</div>
+  </div>
+
+  <h3>6.12 Tela: Provisão Mensal (Relatório)</h3>
+  <div class="wireframe">┌────────────────────────────────────────────────────────────────┐
+│  📈 Provisão Mensal                                            │
+│  Competência: [Maio/2026 ▼]    [🔄 Gerar provisão do mês]      │
+├────────────────────────────────────────────────────────────────┤
+│  Total provisionado: R$ 46.120                                 │
+│  Fechados: 18  |  Em aberto: 7                                 │
+├────────────────────────────────────────────────────────────────┤
+│  Funcionário    | Vínc.| Base  | Faltas| HE | Total  | Status │
+│  Ana Silva      | PJ   | 4.200 |   0   | -  | 4.200  | [✓Fch] │
+│  João Costa     | CLT  | 3.500 |  1d   | 2h | 3.380  | [📝Abe]│
+│  Maria Lima     | RPA  | 1.800 |   -   | -  | 1.620  | [📝Abe]│
+│                                       [✏️] [👁️] [📄 PDF]      │
+├────────────────────────────────────────────────────────────────┤
+│  [Fechar competência] [Exportar PDF] [Exportar CSV]            │
+└────────────────────────────────────────────────────────────────┘</div>
+
+  <h3>6.13 Modal: Editar Provisão</h3>
+  <p>Mostra valor base + lançamentos (horas trabalhadas, horas extras, faltas, sessões realizadas, sessões ABA, bônus, descontos) com cálculo em tempo real. Botões: Cancelar / Salvar.</p>
+  <div class="callout">
+    Não há fluxo de "aprovar/pagar". A provisão é uma <strong>projeção</strong>, não uma ordem de pagamento. Status simples: <code>Aberto</code> (editável) ou <code>Fechado</code> (consolidado para relatório).
+  </div>
+
+  <h3>6.14 Tela: Configurações</h3>
+  <p>Seções colapsáveis: Dados da Clínica, Cargos, Especialidades, Feriados, <strong>Trocar minha senha</strong>.</p>
+  <p>Sem gestão de múltiplos usuários no MVP — o sistema opera com um único login.</p>
+</section>
+
+<section>
+  <span class="anchor" id="s7"></span>
+  <h2>7. Permissões (RLS no Supabase)</h2>
+  <p>Sistema opera com <strong>usuário único</strong> no MVP. Todas as tabelas têm RLS habilitada exigindo que <code>auth.uid()</code> esteja autenticado.</p>
+  <pre>-- Exemplo: tabelas só acessíveis por usuário autenticado
+create policy "autenticado_pode_tudo" on candidatos
+  for all using (auth.uid() is not null);
+
+create policy "autenticado_pode_tudo" on funcionarios
+  for all using (auth.uid() is not null);
+
+create policy "autenticado_pode_tudo" on provisoes
+  for all using (auth.uid() is not null);</pre>
+  <p>A estrutura está preparada para evoluir para múltiplos usuários com papéis (admin, rh, consulta) sem retrabalho significativo — basta adicionar coluna <code>papel</code> e ajustar as policies.</p>
+</section>
+
+<section>
+  <span class="anchor" id="s8"></span>
+  <h2>8. Anexos (Supabase Storage)</h2>
+
+  <h3>8.1 Estrutura de buckets</h3>
+  <pre>candidatos/{candidato_id}/cv.pdf
+candidatos/{candidato_id}/certificado_aba.pdf
+
+funcionarios/{funcionario_id}/cv.pdf
+funcionarios/{funcionario_id}/certificado_aba.pdf
+funcionarios/{funcionario_id}/contrato.pdf
+funcionarios/{funcionario_id}/ctps.pdf
+funcionarios/{funcionario_id}/rg.pdf
+funcionarios/{funcionario_id}/cpf.pdf
+funcionarios/{funcionario_id}/comprovante_residencia.pdf
+funcionarios/{funcionario_id}/foto.jpg
+
+provisoes/{provisao_id}/relatorio.pdf</pre>
+
+  <h3>8.2 Regras</h3>
+  <ul>
+    <li>Tamanho máximo: <strong>10 MB</strong> por arquivo</li>
+    <li>Tipos: PDF, JPG, PNG, DOC, DOCX</li>
+    <li>URLs assinadas com expiração de 1h</li>
+    <li>Apenas usuários autenticados acessam</li>
+  </ul>
+</section>
+
+<section>
+  <span class="anchor" id="s9"></span>
+  <h2>9. Notificações e Alertas</h2>
+  <p>Sem e-mail/push externo no MVP — só visuais no painel.</p>
+  <table>
+    <thead><tr><th>Alerta</th><th>Critério</th><th>Onde aparece</th></tr></thead>
+    <tbody>
+      <tr><td>Provisão a fechar</td><td>competência do mês atual em aberto a poucos dias do dia de pagamento</td><td>Painel + card amarelo</td></tr>
+      <tr><td>Provisão pendente</td><td>competência passada ainda em <code>Aberto</code></td><td>Painel + card vermelho</td></tr>
+      <tr><td>Candidato parado</td><td>sem mudança de etapa há +15 dias</td><td>Recrutamento, ícone ⏰</td></tr>
+      <tr><td>Funcionário sem disponibilidade</td><td>disponibilidade vazia</td><td>Funcionários, ícone ⚠️</td></tr>
+      <tr><td>Documento faltando</td><td>sem CV ou contrato</td><td>Drawer da ficha</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <span class="anchor" id="s10"></span>
+  <h2>10. Fluxos Principais</h2>
+
+  <h3>10.1 Cadastrar candidato → Contratar</h3>
+  <ol>
+    <li>Clica "+ Novo Candidato" na aba Recrutamento</li>
+    <li>Preenche modal, anexa CV, salva</li>
+    <li>Candidato aparece em "CV Recebido"</li>
+    <li>Muda etapa: CV → Triagem → Entrevista → Aprovada</li>
+    <li>Quando aprovado, botão "Contratar" aparece</li>
+    <li>Wizard de 3 passos: dados pessoais, contrato, documentos</li>
+    <li>Sistema cria funcionário, candidato vai pra "Encerrados"</li>
+  </ol>
+
+  <h3>10.2 Gerar provisão mensal</h3>
+  <ol>
+    <li>Entra em Provisão Mensal</li>
+    <li>Seleciona competência (ex: Maio/2026)</li>
+    <li>Clica "🔄 Gerar provisão do mês"</li>
+    <li>Sistema cria 1 registro por funcionário ativo, status <code>Aberto</code></li>
+    <li>Usuário abre cada um e lança faltas, horas extras, sessões e descontos</li>
+    <li>Após revisar tudo, clica "Fechar competência" → gera PDF consolidado</li>
+    <li>Exporta PDF/CSV para enviar ao financeiro/contador</li>
+  </ol>
+
+  <h3>10.3 Desligar funcionário</h3>
+  <ol>
+    <li>Na lista de funcionários, clica 🚫</li>
+    <li>Modal pede: data de desligamento, motivo</li>
+    <li>Confirma</li>
+    <li>Funcionário muda pra status Desligado, some de fechamentos futuros</li>
+    <li>Histórico preservado</li>
+  </ol>
+</section>
+
+<section>
+  <span class="anchor" id="s11"></span>
+  <h2>11. Fases de implementação</h2>
+
+  <h3>Fase 1 — Fundação</h3>
+  <ul>
+    <li>Setup Supabase (auth, banco, storage, RLS) em região São Paulo</li>
+    <li>Migrar dados do Notion atual pra Postgres</li>
+    <li>Login com usuário único + troca de senha + recuperação por e-mail</li>
+    <li>Tela de Recrutamento refatorada</li>
+    <li>Upload de CV e certificado ABA</li>
+    <li>Painel básico (KPIs principais)</li>
+  </ul>
+
+  <h3>Fase 2 — Funcionários</h3>
+  <ul>
+    <li>Tabela funcionarios + RLS</li>
+    <li>Listagem com filtros</li>
+    <li>Drawer de ficha com 3 abas (Dados, Contrato, Documentos)</li>
+    <li>Wizard "Contratar candidato"</li>
+    <li>Upload de documentos contratuais</li>
+    <li>Disponibilidade declarada (modelo CALC)</li>
+    <li>Desligamento</li>
+  </ul>
+
+  <h3>Fase 3 — Provisão Mensal</h3>
+  <ul>
+    <li>Tabela provisoes + RLS</li>
+    <li>Cálculo por tipo de contrato (3 fórmulas — CLT/PJ-hora/PJ-sessão)</li>
+    <li>Geração da provisão mensal em lote</li>
+    <li>Modal de edição com cálculo em tempo real (faltas, HE, sessões, descontos)</li>
+    <li>Fechamento da competência</li>
+    <li>Geração de relatório PDF consolidado (jsPDF)</li>
+    <li>Exportação CSV</li>
+    <li>Cálculo de data prevista com ajuste pra dia útil</li>
+  </ul>
+
+  <h3>Fase 4 — Polimento</h3>
+  <ul>
+    <li>Painel completo (gráficos, alertas)</li>
+    <li>Tela de Configurações</li>
+    <li>Notificações visuais</li>
+    <li>Exportações CSV</li>
+    <li>Histórico/auditoria</li>
+    <li>Testes manuais com a clínica</li>
+    <li>Documentação de uso</li>
+  </ul>
+
+  <div class="callout success">As fases são entregues incrementalmente, permitindo que a clínica comece a usar partes do sistema antes da entrega completa.</div>
+</section>
+
+<section>
+  <span class="anchor" id="s12"></span>
+  <h2>12. Checklist de Aceite</h2>
+  <ul>
+    <li>☐ Cadastro de candidato com anexos funciona</li>
+    <li>☐ Pipeline de etapas com filtros e busca</li>
+    <li>☐ Conversão de candidato em funcionário via wizard</li>
+    <li>☐ Cadastro completo de funcionário com 3 abas (sem dados bancários)</li>
+    <li>☐ Cálculo correto da provisão pra cada tipo de contrato</li>
+    <li>☐ Geração de provisão mensal em lote</li>
+    <li>☐ Fechamento de competência e geração de PDF</li>
+    <li>☐ Painel com KPIs e alertas</li>
+    <li>☐ Login funcional com usuário único + troca de senha</li>
+    <li>☐ Mobile responsivo (testado em 360px e 768px)</li>
+    <li>☐ Backup automático do Supabase configurado</li>
+    <li>☐ Treinamento (1 sessão de 1h)</li>
+  </ul>
+</section>
+
+<section>
+  <span class="anchor" id="s13"></span>
+  <h2>13. Riscos e Mitigações</h2>
+  <table>
+    <thead><tr><th>Risco</th><th>Prob.</th><th>Impacto</th><th>Mitigação</th></tr></thead>
+    <tbody>
+      <tr><td>Cliente pedir cálculo fiscal real (INSS/IRRF)</td><td>Média</td><td>Alto</td><td>Deixar claro no contrato que é "recibo simplificado"</td></tr>
+      <tr><td>Estouro do plano grátis Supabase</td><td>Baixa</td><td>Médio</td><td>Monitorar; migração custa US$ 25/mês</td></tr>
+      <tr><td>Perda de dados</td><td>Baixa</td><td>Crítico</td><td>Backup automático + export CSV manual mensal</td></tr>
+      <tr><td>Mudança de regras trabalhistas</td><td>Média</td><td>Médio</td><td>Sistema é interno, não emite documentos legais</td></tr>
+      <tr><td>Cliente trocar banco/PIX</td><td>Alta</td><td>Baixo</td><td>Dados bancários editáveis</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <span class="anchor" id="s14"></span>
+  <h2>14. Segurança e Proteção de Dados (LGPD)</h2>
+
+  <h3>14.1 Classificação dos dados tratados</h3>
+  <table>
+    <thead><tr><th>Categoria</th><th>Exemplos</th><th>Base legal</th></tr></thead>
+    <tbody>
+      <tr><td>Pessoal comum</td><td>Nome, e-mail, telefone, cargo</td><td>Execução de contrato (art. 7º, V)</td></tr>
+      <tr><td>Pessoal sensível</td><td>CPF, RG, dados bancários</td><td>Obrigação legal (art. 11, II, a)</td></tr>
+      <tr><td>Dado de saúde (indireto)</td><td>Especialidade ABA, CRP, vínculo psicológico</td><td>Obrigação legal trabalhista + segurança reforçada</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>Atenção:</strong> o sistema não armazena prontuários de pacientes, mas o vínculo com clínica psicológica é considerado dado sensível por associação.
+  </div>
+
+  <h3>14.2 Princípios da LGPD aplicados</h3>
+  <ul>
+    <li><strong>Finalidade</strong> — uso apenas para gestão de RH</li>
+    <li><strong>Necessidade</strong> — coleta mínima, só campos usados</li>
+    <li><strong>Livre acesso</strong> — funcionário pode pedir cópia dos próprios dados</li>
+    <li><strong>Transparência</strong> — política obrigatória no primeiro acesso</li>
+    <li><strong>Segurança</strong> — ver §14.4</li>
+    <li><strong>Não discriminação</strong> — sem decisões automatizadas</li>
+    <li><strong>Responsabilização</strong> — logs de auditoria</li>
+  </ul>
+
+  <h3>14.3 Autenticação e autorização</h3>
+  <ul>
+    <li>E-mail + senha via <strong>Supabase Auth</strong></li>
+    <li>Senhas armazenadas com <strong>bcrypt</strong> (sem texto puro)</li>
+    <li>HTTPS obrigatório (TLS 1.3 via Cloudflare)</li>
+    <li>Rate limiting: 5 tentativas / 15 min → bloqueio 30 min</li>
+    <li>Sem registro público</li>
+    <li>Sem login social (decisão consciente)</li>
+    <li>JWT 1h, refresh 30 dias com "Manter conectado"</li>
+    <li>Logout automático após 2h de inatividade</li>
+    <li>3 papéis (admin/rh/consulta) via RLS no Postgres</li>
+  </ul>
+
+  <h3>14.4 Medidas técnicas de segurança</h3>
+  <table>
+    <thead><tr><th>Camada</th><th>Medida</th></tr></thead>
+    <tbody>
+      <tr><td>Transporte</td><td>HTTPS/TLS 1.3 obrigatório</td></tr>
+      <tr><td>Autenticação</td><td>bcrypt para senhas, JWT para sessão</td></tr>
+      <tr><td>Autorização</td><td>RLS no Postgres</td></tr>
+      <tr><td>Armazenamento</td><td>Postgres com AES-256 em repouso</td></tr>
+      <tr><td>Backups</td><td>Automáticos diários + export CSV mensal</td></tr>
+      <tr><td>Storage de anexos</td><td>URLs assinadas com expiração 1h</td></tr>
+      <tr><td>Frontend</td><td>CSP headers, sanitização de inputs</td></tr>
+      <tr><td>Injeção SQL</td><td>Queries parametrizadas (PostgREST)</td></tr>
+      <tr><td>XSS</td><td>Escape automático, sem innerHTML de dado de usuário</td></tr>
+      <tr><td>CSRF</td><td>JWT em header (não em cookie)</td></tr>
+      <tr><td>Logs</td><td>Tabela historico para ações críticas</td></tr>
+      <tr><td>Rate limiting</td><td>Nativo no Supabase Auth</td></tr>
+    </tbody>
+  </table>
+
+  <h3>14.5 Direitos do titular (LGPD art. 18)</h3>
+  <ul>
+    <li>Confirmação de tratamento (termos de uso)</li>
+    <li>Acesso aos dados (visualização na ficha)</li>
+    <li>Correção (edição da ficha)</li>
+    <li>Anonimização/eliminação (manual via admin)</li>
+    <li>Portabilidade (export CSV)</li>
+  </ul>
+
+  <h3>14.6 Retenção de dados</h3>
+  <ul>
+    <li><strong>Funcionário ativo:</strong> mantém enquanto vinculado</li>
+    <li><strong>Desligado:</strong> 5 anos após desligamento (CLT/Receita), depois anonimiza</li>
+    <li><strong>Candidato não contratado:</strong> 2 anos ou até pedido de exclusão</li>
+    <li><strong>Anexos:</strong> mesma regra do registro principal</li>
+  </ul>
+
+  <h3>14.7 Resposta a incidentes</h3>
+  <ol>
+    <li>Detecção (logs, denúncia, aviso Supabase)</li>
+    <li>Contenção imediata (revogar tokens, isolar conta)</li>
+    <li>Avaliação de impacto</li>
+    <li>Notificação à ANPD em até 2 dias úteis (art. 48 LGPD)</li>
+    <li>Notificação aos titulares</li>
+    <li>Pós-mortem e correção</li>
+  </ol>
+
+  <h3>14.8 Documentos legais entregues</h3>
+  <p>Templates editáveis pelo cliente:</p>
+  <ul>
+    <li>Política de Privacidade (aceite registrado no primeiro acesso)</li>
+    <li>Termos de Uso</li>
+    <li>Termo de Confidencialidade</li>
+    <li>Plano de Resposta a Incidentes</li>
+    <li>Registro de Operações de Tratamento (ROPA)</li>
+  </ul>
+  <div class="callout warn">
+    <strong>Importante:</strong> os documentos são templates. Recomendamos revisão por advogado especializado em LGPD antes de ativar o sistema em produção.
+  </div>
+
+  <h3>14.9 Responsabilidades</h3>
+  <table>
+    <thead><tr><th>Papel</th><th>Responsabilidade</th></tr></thead>
+    <tbody>
+      <tr><td>Controlador (Clínica)</td><td>Decide finalidades, responde por incidentes</td></tr>
+      <tr><td>Operador (Desenvolvedor)</td><td>Executa tratamento conforme instruções, mantém segurança técnica</td></tr>
+      <tr><td>Encarregado (DPO)</td><td>Ponto de contato com a ANPD</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <span class="anchor" id="s15"></span>
+  <h2>15. Glossário</h2>
+  <table>
+    <tbody>
+      <tr><td><strong>Vínculo</strong></td><td>Tipo de contrato (CLT, PJ, RPA, Bolsista)</td></tr>
+      <tr><td><strong>Competência</strong></td><td>Mês de referência (ex: Maio/2026 = trabalho de maio)</td></tr>
+      <tr><td><strong>Recibo simplificado</strong></td><td>Documento de registro interno, sem valor fiscal</td></tr>
+      <tr><td><strong>Disponibilidade declarada</strong></td><td>Dias/horários que o profissional informou poder trabalhar</td></tr>
+      <tr><td><strong>Fechamento</strong></td><td>Gerar todos os pagamentos de uma competência de uma vez</td></tr>
+      <tr><td><strong>RLS</strong></td><td>Row Level Security — controle de acesso por linha no Postgres</td></tr>
+      <tr><td><strong>RPA</strong></td><td>Recibo de Pagamento Autônomo</td></tr>
+      <tr><td><strong>LGPD</strong></td><td>Lei Geral de Proteção de Dados (13.709/2018)</td></tr>
+      <tr><td><strong>ANPD</strong></td><td>Autoridade Nacional de Proteção de Dados</td></tr>
+      <tr><td><strong>Dado sensível</strong></td><td>Categoria especial da LGPD (saúde, biometria, etc)</td></tr>
+      <tr><td><strong>Titular</strong></td><td>Pessoa a quem os dados se referem</td></tr>
+      <tr><td><strong>Controlador</strong></td><td>Decide sobre o tratamento (a clínica)</td></tr>
+      <tr><td><strong>Operador</strong></td><td>Trata os dados em nome do controlador</td></tr>
+      <tr><td><strong>DPO/Encarregado</strong></td><td>Ponto de contato com a ANPD</td></tr>
+      <tr><td><strong>JWT</strong></td><td>JSON Web Token — token de autenticação</td></tr>
+      <tr><td><strong>bcrypt</strong></td><td>Algoritmo de hashing de senhas</td></tr>
+      <tr><td><strong>MFA / 2FA</strong></td><td>Autenticação de dois fatores</td></tr>
+      <tr><td><strong>TLS</strong></td><td>Protocolo de criptografia em trânsito</td></tr>
+      <tr><td><strong>ROPA</strong></td><td>Registro de Operações de Tratamento</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  Sistema de RH — Clínica de Psicologia &nbsp;•&nbsp; Escopo Técnico v1.0 &nbsp;•&nbsp; 14/05/2026<br>
+  Documento confidencial
+</footer>
+
+</div>
+
+</body>
+</html>

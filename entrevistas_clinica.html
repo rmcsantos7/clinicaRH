@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Entrevistas — Clínica</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1a1a2e; font-size: 14px; }
+
+  .header { background: linear-gradient(135deg, #1A4E6B, #2E86AB); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header span { font-size: 13px; opacity: .85; }
+
+  .tabs { display: flex; background: #fff; border-bottom: 2px solid #e2e8f0; padding: 0 16px; }
+  .tab { padding: 10px 14px; cursor: pointer; font-size: 13px; font-weight: 600; color: #64748b; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .tab.active { color: #1A4E6B; border-bottom-color: #2E86AB; }
+  .tab:hover:not(.active) { color: #2E86AB; background: #f8fafc; }
+  .tab-badge { display:inline-block; background:#e2e8f0; color:#475569; border-radius:10px; font-size:10px; font-weight:700; padding:1px 6px; min-width:18px; text-align:center; transition:all .2s; }
+  .tab.active .tab-badge { background:#2E86AB; color:white; }
+
+  .content { padding: 16px; max-width: 1300px; margin: 0 auto; }
+
+  /* STATUS BANNER */
+  #status-banner { display:none; padding:8px 16px; font-size:12px; font-weight:600; text-align:center; border-bottom:1px solid rgba(0,0,0,.1); }
+  #status-banner.info  { background:#e0f2fe; color:#0369a1; }
+  #status-banner.ok    { background:#dcfce7; color:#15803d; }
+  #status-banner.error { background:#fee2e2; color:#b91c1c; }
+  #status-banner.warn  { background:#fef9c3; color:#a16207; }
+
+  /* CARDS */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .card { background: white; border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-left: 4px solid; }
+  .card .lbl { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+  .card .val { font-size: 26px; font-weight: 800; margin-top: 2px; }
+  .card.c1 { border-color:#1A4E6B; } .card.c1 .val { color:#1A4E6B; }
+  .card.c2 { border-color:#2E86AB; } .card.c2 .val { color:#2E86AB; }
+  .card.c3 { border-color:#8b5cf6; } .card.c3 .val { color:#7c3aed; }
+  .card.c4 { border-color:#22c55e; } .card.c4 .val { color:#16a34a; }
+  .card.c5 { border-color:#f59e0b; } .card.c5 .val { color:#d97706; }
+  .card.c6 { border-color:#ef4444; } .card.c6 .val { color:#dc2626; }
+  .card.c7 { border-color:#94a3b8; } .card.c7 .val { color:#64748b; }
+  .card.c8 { border-color:#64748b; } .card.c8 .val { color:#475569; }
+
+  /* FILTROS */
+  .filters { background: white; border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .filters label { font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 3px; text-transform: uppercase; }
+  .filters select, .filters input[type=text] { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; font-size: 13px; background: #f8fafc; min-width: 130px; }
+  .filters select:focus, .filters input:focus { outline: none; border-color: #2E86AB; background: white; }
+
+  .btn { padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: #2E86AB; color: white; }
+  .btn-primary:hover { background: #1A4E6B; }
+  .btn-success { background: #22c55e; color: white; }
+  .btn-success:hover { background: #16a34a; }
+  .btn-sm-danger { background: #ef4444; color: white; font-size: 12px; padding: 4px 8px; border-radius: 6px; border: none; cursor: pointer; }
+  .btn-sm-edit  { background: #f59e0b; color: white; font-size: 12px; padding: 4px 8px; border-radius: 6px; border: none; cursor: pointer; }
+  .btn-outline { background: white; color: #2E86AB; border: 1.5px solid #2E86AB; }
+  .btn-outline:hover { background: #e0f2fe; }
+  .btn-sync { background:#7c3aed; color:white; border:none; border-radius:7px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+  .btn-sync:hover { background:#6d28d9; }
+  .btn-sync:disabled { background:#c4b5fd; cursor:not-allowed; }
+  .btn-notion { background:#1A4E6B; color:white; border:none; border-radius:7px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+  .btn-notion:hover { background:#2E86AB; }
+
+  /* TABELA */
+  .table-wrap { background: white; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); overflow: hidden; }
+  .count-bar { padding: 10px 14px; font-size: 12px; color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #1A4E6B; color: white; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; padding: 9px 10px; text-align: left; white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { background: #2E86AB; }
+  td { padding: 8px 10px; font-size: 13px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tr:hover td { background: #f0f9ff; }
+  tr:last-child td { border-bottom: none; }
+  .empty { text-align: center; padding: 40px; color: #94a3b8; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .b-cv       { background:#dbeafe; color:#1d4ed8; }
+  .b-triagem  { background:#e0f2fe; color:#0369a1; }
+  .b-agend    { background:#ede9fe; color:#6d28d9; }
+  .b-aprov    { background:#dcfce7; color:#15803d; }
+  .b-aguardoc { background:#fef9c3; color:#a16207; }
+  .b-contrat  { background:#bbf7d0; color:#065f46; }
+  .b-reprov   { background:#fee2e2; color:#b91c1c; }
+  .b-declinou { background:#ffedd5; color:#c2410c; }
+  .b-semdisp  { background:#f1f5f9; color:#475569; }
+  .b-banco    { background:#fdf4ff; color:#7e22ce; }
+
+  .tipo-tag { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; }
+  .tipo-form { background:#e0f2fe; color:#0369a1; }
+  .tipo-est  { background:#faf5ff; color:#7e22ce; }
+
+  .dia-tag { font-size:10px; font-weight:700; padding:2px 5px; border-radius:4px; background:#e0f2fe; color:#0369a1; white-space:nowrap; }
+  .dias-wrap { display:flex; flex-wrap:wrap; gap:3px; }
+
+  /* NOTION BADGE */
+  .notion-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; }
+  .notion-dot.ok    { background:#22c55e; }
+  .notion-dot.saving { background:#f59e0b; animation:pulse 1s infinite; }
+  .notion-dot.error  { background:#ef4444; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* MODAL */
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100; align-items:flex-start; justify-content:center; padding:24px 12px; overflow-y:auto; }
+  .overlay.open { display:flex; }
+  .modal { background:white; border-radius:14px; padding:22px 24px; width:760px; max-width:100%; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .modal h2 { font-size:16px; color:#1A4E6B; }
+
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .form-grid .full { grid-column:1/-1; }
+  .sec-title { grid-column:1/-1; font-size:11px; font-weight:700; color:#1A4E6B; text-transform:uppercase; letter-spacing:.5px; margin-top:6px; border-bottom:1px solid #e2e8f0; padding-bottom:4px; }
+  .field label { font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; display:block; margin-bottom:4px; }
+  .field input, .field select, .field textarea { width:100%; border:1px solid #cbd5e1; border-radius:7px; padding:7px 10px; font-size:13px; font-family:Arial,sans-serif; color:#1e293b; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline:none; border-color:#2E86AB; box-shadow:0 0 0 3px rgba(46,134,171,.12); }
+  .field textarea { resize:vertical; min-height:60px; }
+
+  .cond-block { grid-column:1/-1; border-radius:10px; padding:14px; border:1.5px solid; margin-top:2px; }
+  .cond-contrat { background:#f0fdf4; border-color:#86efac; }
+  .cond-negat   { background:#fff7ed; border-color:#fed7aa; }
+  .cond-title   { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin-bottom:10px; }
+  .cond-contrat .cond-title { color:#15803d; }
+  .cond-negat   .cond-title { color:#c2410c; }
+  .cond-grid    { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .cond-grid .full { grid-column:1/-1; }
+
+  /* CHECKBOXES */
+  .dias-check { display:flex; flex-wrap:wrap; gap:8px; padding:4px 0; }
+  .dia-cb { display:flex; align-items:center; gap:4px; cursor:pointer; }
+  .dia-cb input { width:auto; accent-color:#2E86AB; }
+  .dia-cb span { font-size:12px; font-weight:600; color:#334155; }
+
+  .hora-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .hora-box { background:#f8fafc; border-radius:8px; padding:10px 12px; border:1px solid #e2e8f0; }
+  .hora-box-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; }
+  .hora-cb { display:flex; align-items:center; gap:5px; cursor:pointer; margin-bottom:3px; }
+  .hora-cb input { width:auto; accent-color:#2E86AB; }
+  .hora-cb span { font-size:12px; color:#334155; }
+
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0; }
+  .saving-indicator { display:none; font-size:12px; color:#f59e0b; font-weight:600; margin-right:auto; align-items:center; gap:5px; }
+  .saving-indicator.show { display:flex; }
+
+  @media(max-width:640px){ .form-grid,.cond-grid { grid-template-columns:1fr; } .form-grid .full,.cond-grid .full { grid-column:1; } .hora-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<div id="status-banner"></div>
+
+<div class="header">
+  <div style="font-size:28px;">🏥</div>
+  <div style="flex:1;">
+    <h1>Controle de Entrevistas — Clínica</h1>
+    <span>Cadastre e acompanhe todos os candidatos do processo seletivo</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.85);" id="notion-status">
+    <span class="notion-dot" id="notion-dot"></span>
+    <span id="notion-status-text">Conectando...</span>
+  </div>
+</div>
+
+<div class="tabs" style="overflow-x:auto;">
+  <div class="tab active" onclick="setTab('painel')">📊 Painel</div>
+  <div class="tab" onclick="setTab('cvrecebido')">📋 CV Recebido <span class="tab-badge" id="cnt-cvrecebido">0</span></div>
+  <div class="tab" onclick="setTab('andamento')">⏳ Em Andamento <span class="tab-badge" id="cnt-andamento">0</span></div>
+  <div class="tab" onclick="setTab('aprovacao')">✅ Aprovação <span class="tab-badge" id="cnt-aprovacao">0</span></div>
+  <div class="tab" onclick="setTab('encerrados')">🚫 Encerrados <span class="tab-badge" id="cnt-encerrados">0</span></div>
+  <div class="tab" onclick="setTab('banco')">🗂️ Banco de CVs <span class="tab-badge" id="cnt-banco">0</span></div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 8px;flex-shrink:0;">
+    <button class="btn-sync" id="btn-sync" onclick="sincronizarNotion()" title="Buscar todos os candidatos do Notion (útil em novo dispositivo)">🔄 Sincronizar</button>
+    <button class="btn-notion" onclick="window.open('https://www.notion.so/cee2c78d574740b0bde84b3589eb545c','_blank')" title="Abrir banco de dados no Notion">📋 Notion</button>
+  </div>
+</div>
+
+<!-- ══════════ PAINEL ══════════ -->
+<div id="tab-painel" class="content">
+  <div class="cards" id="cards"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+    <div class="table-wrap">
+      <div class="count-bar"><strong>Candidatos por Etapa</strong></div>
+      <table><thead><tr><th>Etapa</th><th>Qtd</th><th>%</th></tr></thead><tbody id="tbody-etapas"></tbody></table>
+    </div>
+    <div class="table-wrap">
+      <div class="count-bar"><strong>Próximas Entrevistas Agendadas</strong></div>
+      <table><thead><tr><th>Data</th><th>Candidato</th><th>Cargo</th></tr></thead><tbody id="tbody-prox"></tbody></table>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;">
+    <button class="btn btn-success" onclick="openModal()">+ Adicionar Candidato</button>
+  </div>
+</div>
+
+<!-- ══════════ CANDIDATOS ══════════ -->
+<div id="tab-candidatos" class="content" style="display:none;">
+  <div class="filters">
+    <div><label>Buscar</label><input type="text" id="busca" placeholder="Nome ou cargo..." oninput="renderTabela()"></div>
+    <div><label>Etapa</label>
+      <select id="fil-etapa" onchange="renderTabela()">
+        <option value="">Todas</option>
+        <option>CV recebido</option><option>Agendada Triagem</option><option>Entrevista Agendada</option><option>Aprovada</option>
+        <option>Aguardando Documentação</option><option>Contratada</option>
+        <option>Reprovada</option><option>Declinou</option><option>Sem Disponibilidade</option><option>Banco</option>
+      </select>
+    </div>
+    <div><label>Tipo</label>
+      <select id="fil-tipo" onchange="renderTabela()">
+        <option value="">Todos</option><option>Formada</option><option>Estudante</option>
+      </select>
+    </div>
+    <div><label>Dia disponível</label>
+      <select id="fil-dia" onchange="renderTabela()">
+        <option value="">Qualquer</option>
+        <option>Seg</option><option>Ter</option><option>Qua</option><option>Qui</option><option>Sex</option>
+      </select>
+    </div>
+    <button class="btn btn-outline" onclick="limparFiltros()">Limpar</button>
+    <button class="btn btn-success" onclick="openModal()" style="margin-left:auto;">+ Novo Candidato</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="count-bar">
+      <span id="count-label">0 candidatos</span>
+      <button class="btn btn-outline" style="font-size:12px;padding:4px 10px;" onclick="exportCSV()">⬇ Exportar CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('nome')">Nome ↕</th>
+            <th onclick="sortBy('cargo')">Cargo ↕</th>
+            <th onclick="sortBy('tipo')">Tipo ↕</th>
+            <th>Disponibilidade</th>
+            <th onclick="sortBy('dataEntrevista')">Entrevista ↕</th>
+            <th onclick="sortBy('etapa')">Etapa ↕</th>
+            <th>Obs.</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-candidatos"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL ══════════ -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid #e2e8f0;">
+      <h2 id="modal-titulo" style="margin:0;border:none;padding:0;">➕ Novo Candidato</h2>
+      <button onclick="closeModal()" title="Fechar" style="background:none;border:none;font-size:20px;color:#94a3b8;cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px;" onmouseover="this.style.background='#f1f5f9';this.style.color='#475569'" onmouseout="this.style.background='none';this.style.color='#94a3b8'">✕</button>
+    </div>
+    <div class="form-grid">
+
+      <div class="sec-title">👤 Dados Pessoais e Profissionais</div>
+
+      <div class="field full">
+        <label>Nome completo *</label>
+        <input id="f-nome" type="text" placeholder="Nome do candidato">
+      </div>
+      <div class="field">
+        <label>Cargo / Vaga *</label>
+        <input id="f-cargo" type="text" placeholder="Ex: Enfermeira, Recepcionista...">
+      </div>
+      <div class="field">
+        <label>Tipo *</label>
+        <select id="f-tipo" onchange="toggleEstudante()">
+          <option value="">Selecione...</option>
+          <option value="Formada">Formada</option>
+          <option value="Estudante">Estudante</option>
+        </select>
+      </div>
+      <div class="field" id="campo-semestre" style="display:none;">
+        <label>Semestre atual</label>
+        <select id="f-semestre">
+          <option value="">—</option>
+          <option>1º semestre</option><option>2º semestre</option><option>3º semestre</option>
+          <option>4º semestre</option><option>5º semestre</option><option>6º semestre</option>
+          <option>7º semestre</option><option>8º semestre</option><option>9º semestre</option>
+          <option>10º semestre</option><option>Último semestre</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Telefone</label>
+        <input id="f-tel" type="text" placeholder="(11) 99999-0000">
+      </div>
+      <div class="field">
+        <label>E-mail</label>
+        <input id="f-email" type="text" placeholder="candidato@email.com">
+      </div>
+      <div class="field">
+        <label>Pretensão Salarial</label>
+        <input id="f-salario" type="text" placeholder="Ex: R$ 4.500">
+      </div>
+      <div class="field">
+        <label>CV Recebido por</label>
+        <input id="f-cvpor" type="text" placeholder="Ex: WhatsApp, e-mail, indicação...">
+      </div>
+      <div class="field">
+        <label>Possui Curso ABA</label>
+        <select id="f-aba">
+          <option value="">—</option>
+          <option value="Sim">Sim</option>
+          <option value="Não">Não</option>
+          <option value="Em andamento">Em andamento</option>
+        </select>
+      </div>
+
+      <div class="sec-title">📅 Disponibilidade</div>
+
+      <div class="field full">
+        <label>Dias disponíveis <span style="font-weight:400;color:#94a3b8;text-transform:none;">(Seg–Sex)</span></label>
+        <div class="dias-check">
+          <label class="dia-cb"><input type="checkbox" name="dias" value="Seg"><span>Segunda</span></label>
+          <label class="dia-cb"><input type="checkbox" name="dias" value="Ter"><span>Terça</span></label>
+          <label class="dia-cb"><input type="checkbox" name="dias" value="Qua"><span>Quarta</span></label>
+          <label class="dia-cb"><input type="checkbox" name="dias" value="Qui"><span>Quinta</span></label>
+          <label class="dia-cb"><input type="checkbox" name="dias" value="Sex"><span>Sexta</span></label>
+        </div>
+      </div>
+
+      <div class="field full">
+        <label>Horários disponíveis</label>
+        <div class="hora-grid">
+          <div class="hora-box">
+            <div class="hora-box-title" style="color:#0369a1;">☀️ Manhã — todos os dias</div>
+            <label class="hora-cb"><input type="checkbox" name="horas" value="Manhã 08:00–12:10"><span>08:00 às 12:10</span></label>
+          </div>
+          <div class="hora-box">
+            <div class="hora-box-title" style="color:#15803d;">🌤️ Tarde — Seg a Qui</div>
+            <label class="hora-cb"><input type="checkbox" name="horas" value="Tarde Seg–Qui 13:00–18:00"><span>13:00 às 18:00</span></label>
+          </div>
+          <div class="hora-box">
+            <div class="hora-box-title" style="color:#a16207;">🌤️ Tarde — Sexta</div>
+            <label class="hora-cb"><input type="checkbox" name="horas" value="Tarde Sexta 13:00–17:10"><span>13:00 às 17:10</span></label>
+          </div>
+          <div class="hora-box">
+            <div class="hora-box-title" style="color:#7e22ce;">🗓️ Dia Completo</div>
+            <label class="hora-cb"><input type="checkbox" name="horas" value="Integral Seg–Qui 08:00–18:00"><span>Seg–Qui (08:00–18:00)</span></label>
+            <label class="hora-cb"><input type="checkbox" name="horas" value="Integral Sexta 08:00–17:10"><span>Sexta (08:00–17:10)</span></label>
+          </div>
+        </div>
+        <div style="margin-top:8px;">
+          <input id="f-hora-outro" type="text" placeholder="Outro horário / observação de disponibilidade..." style="width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:7px 10px;font-size:13px;">
+        </div>
+      </div>
+
+      <div class="sec-title">🗂️ Processo Seletivo</div>
+
+      <div class="field">
+        <label>Data do Contato</label>
+        <input id="f-dataContato" type="date">
+      </div>
+      <div class="field">
+        <label>Data da Entrevista</label>
+        <input id="f-dataEntrevista" type="date">
+      </div>
+      <div class="field">
+        <label>Horário da Entrevista</label>
+        <input id="f-horaEntrevista" type="time">
+      </div>
+      <div class="field">
+        <label>Etapa *</label>
+        <select id="f-etapa" onchange="toggleEtapaCondicional()">
+          <option value="">Selecione...</option>
+          <option>CV recebido</option>
+          <option>Agendada Triagem</option>
+          <option>Entrevista Agendada</option>
+          <option>Aprovada</option>
+          <option>Aguardando Documentação</option>
+          <option>Contratada</option>
+          <option>Reprovada</option>
+          <option>Declinou</option>
+          <option>Sem Disponibilidade</option>
+          <option>Banco</option>
+        </select>
+      </div>
+
+      <div class="cond-block cond-contrat" id="bloco-contratada" style="display:none;">
+        <div class="cond-title">✅ Informações de Contratação</div>
+        <div class="cond-grid">
+          <div class="field">
+            <label>Data de Início</label>
+            <input id="f-dataInicio" type="date">
+          </div>
+          <div class="field full" style="margin-top:4px;">
+            <label>Dias na clínica (agenda)</label>
+            <div class="dias-check" style="margin-top:4px;">
+              <label class="dia-cb"><input type="checkbox" name="diasAgenda" value="Seg"><span>Segunda</span></label>
+              <label class="dia-cb"><input type="checkbox" name="diasAgenda" value="Ter"><span>Terça</span></label>
+              <label class="dia-cb"><input type="checkbox" name="diasAgenda" value="Qua"><span>Quarta</span></label>
+              <label class="dia-cb"><input type="checkbox" name="diasAgenda" value="Qui"><span>Quinta</span></label>
+              <label class="dia-cb"><input type="checkbox" name="diasAgenda" value="Sex"><span>Sexta</span></label>
+            </div>
+          </div>
+          <div class="field full">
+            <label>Horários na clínica (agenda)</label>
+            <div class="hora-grid">
+              <div class="hora-box">
+                <div class="hora-box-title" style="color:#0369a1;">☀️ Manhã</div>
+                <label class="hora-cb"><input type="checkbox" name="horasAgenda" value="Manhã 08:00–12:10"><span>08:00 às 12:10</span></label>
+              </div>
+              <div class="hora-box">
+                <div class="hora-box-title" style="color:#15803d;">🌤️ Tarde Seg–Qui</div>
+                <label class="hora-cb"><input type="checkbox" name="horasAgenda" value="Tarde Seg–Qui 13:00–18:00"><span>13:00 às 18:00</span></label>
+              </div>
+              <div class="hora-box">
+                <div class="hora-box-title" style="color:#a16207;">🌤️ Tarde Sexta</div>
+                <label class="hora-cb"><input type="checkbox" name="horasAgenda" value="Tarde Sexta 13:00–17:10"><span>13:00 às 17:10</span></label>
+              </div>
+              <div class="hora-box">
+                <div class="hora-box-title" style="color:#7e22ce;">🗓️ Dia Completo</div>
+                <label class="hora-cb"><input type="checkbox" name="horasAgenda" value="Integral Seg–Qui 08:00–18:00"><span>Seg–Qui</span></label>
+                <label class="hora-cb"><input type="checkbox" name="horasAgenda" value="Integral Sexta 08:00–17:10"><span>Sexta</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cond-block cond-negat" id="bloco-justif" style="display:none;">
+        <div class="cond-title">⚠️ Justificativa</div>
+        <div class="field">
+          <label>Motivo</label>
+          <textarea id="f-justif" rows="2" placeholder="Descreva o motivo da reprovação, recusa ou indisponibilidade..."></textarea>
+        </div>
+      </div>
+
+      <div class="sec-title">📝 Observações</div>
+      <div class="field full">
+        <label>Observações Gerais</label>
+        <textarea id="f-obs" rows="3" placeholder="Anotações sobre o candidato, impressões da entrevista..."></textarea>
+      </div>
+
+    </div>
+    <div class="modal-actions">
+      <div class="saving-indicator" id="saving-indicator">⏳ Salvando no Notion...</div>
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" id="btn-salvar" onclick="salvarCandidato()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONFIGURAÇÃO NOTION
+// ══════════════════════════════════════════════════════
+const DATA_SOURCE_ID = '22ca03aa-884c-4482-884b-6cf9d425e7e6';
+const DB_COLLECTION  = 'collection://22ca03aa-884c-4482-884b-6cf9d425e7e6';
+const CACHE_KEY      = 'clinica_notion_v2';
+const NTOOL = name => 'mcp__393ab459-cffd-4086-bf22-01cc5bc86be0__notion-' + name;
+
+// Verifica se está rodando dentro do Cowork
+const hasCowork = () => typeof window.cowork !== 'undefined' && typeof window.cowork.callMcpTool === 'function';
+
+// ══════════════════════════════════════════════════════
+// ESTADO GLOBAL
+// ══════════════════════════════════════════════════════
+let dados = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
+let editId = null;
+let sortCol = 'dataContato';
+let sortAsc = false;
+let grupoAtivo = 'andamento';
+
+const ETAPAS = ['CV recebido','Agendada Triagem','Entrevista Agendada','Aprovada','Aguardando Documentação','Contratada','Reprovada','Declinou','Sem Disponibilidade','Banco'];
+
+const GRUPOS = {
+  cvrecebido: ['CV recebido'],
+  andamento:  ['Agendada Triagem','Entrevista Agendada','Contratada'],
+  aprovacao:  ['Aprovada','Aguardando Documentação'],
+  encerrados: ['Reprovada','Declinou','Sem Disponibilidade'],
+  banco:      ['Banco'],
+};
+
+// ══════════════════════════════════════════════════════
+// NOÇÃO: PARSERS
+// ══════════════════════════════════════════════════════
+
+function extrairPropsDoFetch(fetchResult) {
+  if (!fetchResult) return null;
+  const text = (fetchResult.text || fetchResult || '').toString();
+  const m = text.match(/<properties>([\s\S]*?)<\/properties>/);
+  if (!m) return null;
+  try { return JSON.parse(m[1].trim()); } catch { return null; }
+}
+
+function parseArr(v) {
+  if (Array.isArray(v)) return v;
+  if (!v || v === 'null' || v === 'None') return [];
+  try { return JSON.parse(v); } catch {}
+  return String(v).split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function parseData(v) {
+  if (!v || v === 'null' || v === 'None') return '';
+  const m = String(v).match(/(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : '';
+}
+
+function parseDateHora(v) {
+  if (!v || v === 'null') return { data: '', hora: '' };
+  const m = String(v).match(/(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
+  return m ? { data: m[1], hora: m[2] || '' } : { data: '', hora: '' };
+}
+
+function fixTexto(s) {
+  return String(s || '').replace(/\\\$/g, '$').replace(/\\n/g, '\n');
+}
+
+function propsParaCandidato(props, notionId) {
+  if (!props || !props.Nome) return null;
+  const dt = parseDateHora(props['date:Data da Entrevista:start']);
+  return {
+    id: notionId,
+    notionId: notionId,
+    nome:    fixTexto(props['Nome'] || ''),
+    cargo:   fixTexto(props['Cargo / Vaga'] || ''),
+    tipo:    props['Tipo'] || '',
+    semestre:props['Semestre'] || '',
+    tel:     props['Telefone'] || '',
+    email:   props['E-mail'] || '',
+    salario: fixTexto(props['Pretensão Salarial'] || ''),
+    cvPor:   fixTexto(props['CV Recebido por'] || ''),
+    aba:     props['Possui Curso ABA'] || '',
+    diasDisp:  parseArr(props['Dias Disponíveis']),
+    horasDisp: parseArr(props['Horários Disponíveis']),
+    horaOutro: fixTexto(props['Outro Horário'] || ''),
+    dataContato:     parseData(props['date:Data do Contato:start']),
+    dataEntrevista:  dt.data,
+    horaEntrevista:  dt.hora,
+    etapa:   props['Etapa'] || '',
+    dataInicio: parseData(props['date:Data de Início:start']),
+    diasAgenda:  parseArr(props['Dias na Clínica (Agenda)']),
+    horasAgenda: parseArr(props['Horários na Clínica (Agenda)']),
+    justif:  fixTexto(props['Justificativa'] || ''),
+    obs:     fixTexto(props['Observações Gerais'] || ''),
+  };
+}
+
+function candidatoParaNotionProps(obj) {
+  const p = {};
+  p['Nome']              = obj.nome;
+  p['Cargo / Vaga']      = obj.cargo || null;
+  p['Tipo']              = obj.tipo  || null;
+  p['Semestre']          = obj.semestre || null;
+  p['Telefone']          = obj.tel   || null;
+  p['E-mail']            = obj.email || null;
+  p['Pretensão Salarial']= obj.salario || null;
+  p['CV Recebido por']   = obj.cvPor || null;
+  p['Possui Curso ABA']  = obj.aba   || null;
+  p['Dias Disponíveis']  = obj.diasDisp?.length  ? JSON.stringify(obj.diasDisp)  : null;
+  p['Horários Disponíveis'] = obj.horasDisp?.length ? JSON.stringify(obj.horasDisp) : null;
+  p['Outro Horário']     = obj.horaOutro || null;
+  p['date:Data do Contato:start'] = obj.dataContato || null;
+  if (obj.dataEntrevista) {
+    p['date:Data da Entrevista:start'] = obj.horaEntrevista
+      ? `${obj.dataEntrevista}T${obj.horaEntrevista}` : obj.dataEntrevista;
+    p['date:Data da Entrevista:is_datetime'] = obj.horaEntrevista ? 1 : 0;
+  } else {
+    p['date:Data da Entrevista:start'] = null;
+  }
+  p['Etapa'] = obj.etapa || null;
+  p['date:Data de Início:start'] = obj.dataInicio || null;
+  p['Dias na Clínica (Agenda)']     = obj.diasAgenda?.length  ? JSON.stringify(obj.diasAgenda)  : null;
+  p['Horários na Clínica (Agenda)'] = obj.horasAgenda?.length ? JSON.stringify(obj.horasAgenda) : null;
+  p['Justificativa']        = obj.justif || null;
+  p['Observações Gerais']   = obj.obs    || null;
+  // Remove nulls
+  return Object.fromEntries(Object.entries(p).filter(([,v]) => v !== null && v !== undefined));
+}
+
+// ══════════════════════════════════════════════════════
+// NOÇÃO: OPERAÇÕES
+// ══════════════════════════════════════════════════════
+
+async function criarNoNotion(obj) {
+  if (!hasCowork()) return null;
+  const props = candidatoParaNotionProps(obj);
+  const result = await window.cowork.callMcpTool(NTOOL('create-pages'), {
+    parent: { type: 'data_source_id', data_source_id: DATA_SOURCE_ID },
+    pages: [{ properties: props }]
+  });
+  const page = result?.pages?.[0] || (Array.isArray(result) ? result[0] : null);
+  return page?.id || null;
+}
+
+async function atualizarNoNotion(obj) {
+  if (!hasCowork() || !obj.notionId) return false;
+  const props = candidatoParaNotionProps(obj);
+  await window.cowork.callMcpTool(NTOOL('update-page'), {
+    page_id: obj.notionId,
+    command: 'update_properties',
+    properties: props,
+    content_updates: []
+  });
+  return true;
+}
+
+async function buscarPaginaNotion(notionId) {
+  if (!hasCowork()) return null;
+  const result = await window.cowork.callMcpTool(NTOOL('fetch'), { id: notionId });
+  const props = extrairPropsDoFetch(result);
+  return propsParaCandidato(props, notionId);
+}
+
+// Atualiza todos os candidatos do cache com dados frescos do Notion
+async function atualizarCacheDoNotion() {
+  if (!hasCowork() || dados.length === 0) return;
+  setNotionStatus('saving', 'Atualizando...');
+
+  const atualizados = [];
+  for (const d of dados) {
+    if (!d.notionId) { atualizados.push(d); continue; }
+    try {
+      const fresco = await buscarPaginaNotion(d.notionId);
+      atualizados.push(fresco || d);
+    } catch {
+      atualizados.push(d);
+    }
+  }
+  dados = atualizados;
+  salvarCache();
+  renderPainel();
+  renderTabela();
+  setNotionStatus('ok', 'Sincronizado');
+}
+
+// Sincronizar: busca candidatos no Notion pelo nome (útil em novos dispositivos)
+async function sincronizarNotion() {
+  if (!hasCowork()) { showBanner('Painel não está conectado ao Notion.', 'warn'); return; }
+
+  const btn = document.getElementById('btn-sync');
+  btn.disabled = true;
+  btn.textContent = '⏳ Buscando...';
+  setNotionStatus('saving', 'Sincronizando...');
+  showBanner('Buscando candidatos no Notion... Aguarde.', 'info');
+
+  try {
+    const seenIds = new Set(dados.map(d => d.notionId).filter(Boolean));
+    const encontrados = [];
+
+    // Busca com múltiplos termos para cobrir a maioria dos nomes
+    const queries = ['a', 'e', 'o'];
+    for (const q of queries) {
+      let result;
+      try {
+        result = await window.cowork.callMcpTool(NTOOL('search'), {
+          query: q, filters: {}, page_size: 25, max_highlight_length: 0
+        });
+      } catch { continue; }
+
+      const resultados = result?.results || [];
+      for (const r of resultados) {
+        if (!r.id || seenIds.has(r.id)) continue;
+        try {
+          const fetchResult = await window.cowork.callMcpTool(NTOOL('fetch'), { id: r.id });
+          const text = (fetchResult?.text || '').toString();
+          // Verifica se é do nosso banco de dados
+          if (!text.includes(DATA_SOURCE_ID)) continue;
+          const props = extrairPropsDoFetch(fetchResult);
+          const cand = propsParaCandidato(props, r.id);
+          if (cand && !seenIds.has(r.id)) {
+            encontrados.push(cand);
+            seenIds.add(r.id);
+          }
+        } catch {}
+      }
+    }
+
+    if (encontrados.length > 0) {
+      dados = [...dados, ...encontrados];
+      salvarCache();
+      renderPainel();
+      renderTabela();
+      showBanner(`✅ ${encontrados.length} novo(s) candidato(s) encontrado(s) no Notion!`, 'ok');
+    } else {
+      // Também atualiza os existentes
+      await atualizarCacheDoNotion();
+      showBanner('✅ Dados atualizados. Nenhum candidato novo encontrado.', 'ok');
+    }
+    setNotionStatus('ok', 'Sincronizado');
+  } catch (e) {
+    showBanner('Erro na sincronização: ' + (e.message || String(e)), 'error');
+    setNotionStatus('error', 'Erro');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Sincronizar';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// CACHE LOCAL
+// ══════════════════════════════════════════════════════
+function salvarCache() {
+  localStorage.setItem(CACHE_KEY, JSON.stringify(dados));
+}
+
+// ══════════════════════════════════════════════════════
+// UI: STATUS
+// ══════════════════════════════════════════════════════
+function setNotionStatus(state, msg) {
+  const dot = document.getElementById('notion-dot');
+  const txt = document.getElementById('notion-status-text');
+  dot.className = 'notion-dot ' + state;
+  txt.textContent = msg;
+}
+
+function showBanner(msg, type) {
+  const b = document.getElementById('status-banner');
+  b.textContent = msg;
+  b.className = type;
+  b.style.display = 'block';
+  if (type === 'ok') setTimeout(() => { b.style.display='none'; }, 4000);
+}
+
+// ══════════════════════════════════════════════════════
+// UI: TABS
+// ══════════════════════════════════════════════════════
+const TAB_IDS = ['painel','cvrecebido','andamento','aprovacao','encerrados','banco'];
+
+function setTab(t) {
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', TAB_IDS[i] === t);
+  });
+  document.getElementById('tab-painel').style.display = t==='painel' ? '' : 'none';
+  document.getElementById('tab-candidatos').style.display = t!=='painel' ? '' : 'none';
+
+  if (t === 'painel') {
+    renderPainel();
+  } else {
+    grupoAtivo = t;
+    atualizarFiltroEtapa();
+    limparFiltros(false); // limpa filtros sem re-renderizar
+    renderTabela();
+  }
+}
+
+function atualizarFiltroEtapa() {
+  const select = document.getElementById('fil-etapa');
+  const etapasGrupo = GRUPOS[grupoAtivo] || [];
+  select.innerHTML = '<option value="">Todas</option>';
+  etapasGrupo.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e; opt.textContent = e;
+    select.appendChild(opt);
+  });
+}
+
+function atualizarBadgesTabs() {
+  Object.entries(GRUPOS).forEach(([grupo, etapas]) => {
+    const cnt = dados.filter(d => etapas.includes(d.etapa)).length;
+    const el = document.getElementById('cnt-' + grupo);
+    if (el) el.textContent = cnt;
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// UI: PAINEL
+// ══════════════════════════════════════════════════════
+function renderPainel() {
+  const total   = dados.length;
+  const cv      = dados.filter(d=>d.etapa==='CV recebido').length;
+  const triagem = dados.filter(d=>d.etapa==='Agendada Triagem').length;
+  const agend   = dados.filter(d=>d.etapa==='Entrevista Agendada').length;
+  const aprov   = dados.filter(d=>d.etapa==='Aprovada').length;
+  const aguadoc = dados.filter(d=>d.etapa==='Aguardando Documentação').length;
+  const contrat = dados.filter(d=>d.etapa==='Contratada').length;
+  const reprov  = dados.filter(d=>d.etapa==='Reprovada').length;
+  const declin  = dados.filter(d=>d.etapa==='Declinou').length;
+  const semdisp = dados.filter(d=>d.etapa==='Sem Disponibilidade').length;
+
+  document.getElementById('cards').innerHTML = `
+    <div class="card c1"><div class="lbl">Total</div><div class="val">${total}</div></div>
+    <div class="card c2"><div class="lbl">CV recebido</div><div class="val">${cv}</div></div>
+    <div class="card" style="border-color:#0369a1;"><div class="lbl">Ag. Triagem</div><div class="val" style="color:#0369a1;">${triagem}</div></div>
+    <div class="card c3"><div class="lbl">Agendadas</div><div class="val">${agend}</div></div>
+    <div class="card c4"><div class="lbl">Aprovadas</div><div class="val">${aprov}</div></div>
+    <div class="card c5"><div class="lbl">Aguard. Doc.</div><div class="val">${aguadoc}</div></div>
+    <div class="card c4" style="border-color:#065f46;"><div class="lbl">Contratadas</div><div class="val" style="color:#065f46;">${contrat}</div></div>
+    <div class="card c6"><div class="lbl">Reprovadas</div><div class="val">${reprov}</div></div>
+    <div class="card c7"><div class="lbl">Declinou</div><div class="val">${declin}</div></div>
+    <div class="card c8"><div class="lbl">Sem Disp.</div><div class="val">${semdisp}</div></div>
+  `;
+
+  document.getElementById('tbody-etapas').innerHTML = ETAPAS.map(e => {
+    const n = dados.filter(d=>d.etapa===e).length;
+    if (!n) return '';
+    return `<tr><td>${badgeEtapa(e)}</td><td style="text-align:center;font-weight:700;">${n}</td><td style="text-align:center;">${total?Math.round(n/total*100):0}%</td></tr>`;
+  }).join('');
+
+  const hoje = new Date().toISOString().slice(0,10);
+  const prox = [...dados].filter(d=>d.dataEntrevista&&d.dataEntrevista>=hoje&&d.etapa==='Entrevista Agendada')
+    .sort((a,b)=>a.dataEntrevista.localeCompare(b.dataEntrevista)).slice(0,6);
+  document.getElementById('tbody-prox').innerHTML = prox.length
+    ? prox.map(d=>`<tr><td>${fmtData(d.dataEntrevista)}${d.horaEntrevista?' '+d.horaEntrevista:''}</td><td><strong>${d.nome}</strong></td><td>${d.cargo}</td></tr>`).join('')
+    : '<tr><td colspan="3" class="empty">Nenhuma agendada</td></tr>';
+
+  atualizarBadgesTabs();
+}
+
+// ══════════════════════════════════════════════════════
+// UI: TABELA
+// ══════════════════════════════════════════════════════
+function getFiltrados() {
+  const busca = document.getElementById('busca').value.toLowerCase();
+  const etapa = document.getElementById('fil-etapa').value;
+  const tipo  = document.getElementById('fil-tipo').value;
+  const dia   = document.getElementById('fil-dia').value;
+  const etapasGrupo = GRUPOS[grupoAtivo] || null;
+  return [...dados].filter(d =>
+    (!etapasGrupo || etapasGrupo.includes(d.etapa)) &&
+    (!busca || d.nome.toLowerCase().includes(busca) || (d.cargo||'').toLowerCase().includes(busca)) &&
+    (!etapa || d.etapa===etapa) &&
+    (!tipo  || d.tipo===tipo) &&
+    (!dia   || (d.diasDisp||[]).includes(dia))
+  ).sort((a,b)=>{
+    // Aba Em Andamento: sempre por data+horário de entrevista (mais próxima primeiro)
+    if (grupoAtivo === 'andamento') {
+      // Normaliza data para YYYY-MM-DD independente do formato armazenado
+      const normData = (d) => {
+        let dt = d.dataEntrevista || '';
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(dt)) {
+          const [dia, mes, ano] = dt.split('/');
+          dt = `${ano}-${mes}-${dia}`;
+        }
+        return (dt || '9999-99-99') + (d.horaEntrevista || '99:99');
+      };
+      return normData(a).localeCompare(normData(b));
+    }
+    let va=a[sortCol]||'', vb=b[sortCol]||'';
+    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+}
+
+function renderTabela() {
+  const lista = getFiltrados();
+  document.getElementById('count-label').textContent = `${lista.length} candidato${lista.length!==1?'s':''}`;
+  document.getElementById('tbody-candidatos').innerHTML = lista.length ? lista.map(d => {
+    const diasTags = (d.diasDisp||[]).map(x=>`<span class="dia-tag">${x}</span>`).join('');
+    const horasTxt = (d.horasDisp||[]).join(' · ');
+    const tipoTag  = d.tipo==='Formada'
+      ? `<span class="tipo-tag tipo-form">Formada</span>`
+      : `<span class="tipo-tag tipo-est">Estudante${d.semestre?' — '+d.semestre:''}</span>`;
+    const contatoTxt = [d.tel,d.email].filter(Boolean).join('<br>');
+    const sid = esc(d.id);
+    return `<tr>
+      <td><strong>${esc(d.nome)}</strong><br><span style="font-size:11px;color:#94a3b8;">${contatoTxt}</span>${d.cvPor?`<br><span style="font-size:10px;background:#f1f5f9;color:#475569;padding:1px 5px;border-radius:8px;">via ${esc(d.cvPor)}</span>`:''}</td>
+      <td>${esc(d.cargo||'')}${d.aba?`<br><span style="font-size:10px;padding:1px 6px;border-radius:8px;font-weight:700;${d.aba==='Sim'?'background:#dcfce7;color:#15803d;':d.aba==='Em andamento'?'background:#fef9c3;color:#a16207;':'background:#fee2e2;color:#b91c1c;'}">ABA: ${d.aba}</span>`:''}</td>
+      <td>${tipoTag}</td>
+      <td>
+        <div class="dias-wrap">${diasTags||'<span style="color:#94a3b8;font-size:12px;">—</span>'}</div>
+        ${horasTxt?`<div style="font-size:11px;color:#64748b;margin-top:3px;">${esc(horasTxt)}</div>`:''}
+        ${d.horaOutro?`<div style="font-size:11px;color:#b45309;font-style:italic;">⚠ ${esc(d.horaOutro)}</div>`:''}
+      </td>
+      <td style="font-size:12px;">${fmtData(d.dataEntrevista)}${d.horaEntrevista?`<br><span style="color:#94a3b8;">${d.horaEntrevista}</span>`:''}</td>
+      <td>${badgeEtapa(d.etapa)}${d.etapa==='Contratada'&&d.dataInicio?`<br><span style="font-size:11px;color:#065f46;">Início: ${fmtData(d.dataInicio)}</span>`:''}${['Reprovada','Declinou','Sem Disponibilidade'].includes(d.etapa)&&d.justif?`<br><span style="font-size:11px;color:#b45309;font-style:italic;">${esc(d.justif)}</span>`:''}</td>
+      <td style="font-size:12px;color:#475569;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(d.obs||'')}">${esc(d.obs||'') || '—'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-sm-edit" data-id="${sid}" onclick="editarCandidato(this.dataset.id)">✏️</button>
+        <button class="btn-sm-danger" data-id="${sid}" onclick="excluir(this.dataset.id)">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">Nenhum candidato encontrado</td></tr>';
+}
+
+function sortBy(col) {
+  if (sortCol===col) sortAsc=!sortAsc; else { sortCol=col; sortAsc=true; }
+  renderTabela();
+}
+
+function limparFiltros(rerenderizar=true) {
+  document.getElementById('busca').value='';
+  ['fil-tipo','fil-dia'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fil-etapa').value='';
+  if (rerenderizar) renderTabela();
+}
+
+// ══════════════════════════════════════════════════════
+// UI: MODAL
+// ══════════════════════════════════════════════════════
+function toggleEstudante() {
+  const v = document.getElementById('f-tipo').value;
+  document.getElementById('campo-semestre').style.display = v==='Estudante' ? '' : 'none';
+  if (v!=='Estudante') document.getElementById('f-semestre').value='';
+}
+
+function toggleEtapaCondicional() {
+  const v = document.getElementById('f-etapa').value;
+  document.getElementById('bloco-contratada').style.display = v==='Contratada' ? '' : 'none';
+  document.getElementById('bloco-justif').style.display = ['Reprovada','Declinou','Sem Disponibilidade'].includes(v) ? '' : 'none';
+}
+
+function resetModal() {
+  ['f-nome','f-cargo','f-tel','f-email','f-salario','f-hora-outro','f-dataContato','f-dataEntrevista','f-horaEntrevista','f-dataInicio','f-justif','f-obs','f-cvpor']
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['f-aba','f-tipo','f-semestre','f-etapa'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('campo-semestre').style.display='none';
+  document.getElementById('bloco-contratada').style.display='none';
+  document.getElementById('bloco-justif').style.display='none';
+  document.querySelectorAll('input[name=dias],input[name=horas],input[name=diasAgenda],input[name=horasAgenda]').forEach(cb=>cb.checked=false);
+}
+
+function openModal(id=null) {
+  editId=id;
+  resetModal();
+  document.getElementById('modal-titulo').textContent = id ? '✏️ Editar Candidato' : '➕ Novo Candidato';
+  if (id) {
+    const d = dados.find(x=>x.id===id);
+    if (d) {
+      ['nome','cargo','tel','email','salario','dataContato','dataEntrevista','horaEntrevista','dataInicio','justif','obs','cvpor'].forEach(f=>{
+        const el=document.getElementById('f-'+f); if(el) el.value=d[f==='cvpor'?'cvPor':f]||'';
+      });
+      document.getElementById('f-hora-outro').value=d.horaOutro||'';
+      document.getElementById('f-aba').value=d.aba||'';
+      document.getElementById('f-tipo').value=d.tipo||'';
+      document.getElementById('f-semestre').value=d.semestre||'';
+      document.getElementById('f-etapa').value=d.etapa||'';
+      toggleEstudante(); toggleEtapaCondicional();
+      (d.diasDisp||[]).forEach(v=>{ const cb=document.querySelector(`input[name=dias][value="${v}"]`); if(cb) cb.checked=true; });
+      (d.horasDisp||[]).forEach(v=>{ const cb=document.querySelector(`input[name=horas][value="${v}"]`); if(cb) cb.checked=true; });
+      (d.diasAgenda||[]).forEach(v=>{ const cb=document.querySelector(`input[name=diasAgenda][value="${v}"]`); if(cb) cb.checked=true; });
+      (d.horasAgenda||[]).forEach(v=>{ const cb=document.querySelector(`input[name=horasAgenda][value="${v}"]`); if(cb) cb.checked=true; });
+    }
+  }
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('overlay').scrollTop=0;
+  document.getElementById('saving-indicator').classList.remove('show');
+  document.getElementById('btn-salvar').disabled=false;
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); editId=null; }
+function editarCandidato(id) { openModal(id); }
+
+async function salvarCandidato() {
+  const nome  = document.getElementById('f-nome').value.trim();
+  const cargo = document.getElementById('f-cargo').value.trim();
+  const tipo  = document.getElementById('f-tipo').value;
+  const etapa = document.getElementById('f-etapa').value;
+  if (!nome||!cargo||!tipo||!etapa) { alert('Preencha: Nome, Cargo, Tipo e Etapa.'); return; }
+
+  const obj = {
+    id: editId || '',
+    notionId: editId || '',
+    nome, cargo, tipo,
+    semestre: document.getElementById('f-semestre').value,
+    tel:    document.getElementById('f-tel').value,
+    email:  document.getElementById('f-email').value,
+    salario:document.getElementById('f-salario').value,
+    cvPor:  document.getElementById('f-cvpor').value,
+    aba:    document.getElementById('f-aba').value,
+    diasDisp:  [...document.querySelectorAll('input[name=dias]:checked')].map(c=>c.value),
+    horasDisp: [...document.querySelectorAll('input[name=horas]:checked')].map(c=>c.value),
+    horaOutro: document.getElementById('f-hora-outro').value.trim(),
+    dataContato:    document.getElementById('f-dataContato').value,
+    dataEntrevista: document.getElementById('f-dataEntrevista').value,
+    horaEntrevista: document.getElementById('f-horaEntrevista').value,
+    etapa,
+    dataInicio: document.getElementById('f-dataInicio').value,
+    diasAgenda:  [...document.querySelectorAll('input[name=diasAgenda]:checked')].map(c=>c.value),
+    horasAgenda: [...document.querySelectorAll('input[name=horasAgenda]:checked')].map(c=>c.value),
+    justif: document.getElementById('f-justif').value,
+    obs:    document.getElementById('f-obs').value,
+  };
+
+  // Mostrar indicador de salvamento
+  document.getElementById('saving-indicator').classList.add('show');
+  document.getElementById('btn-salvar').disabled=true;
+  setNotionStatus('saving', 'Salvando...');
+
+  if (editId) {
+    // Atualizar no Notion
+    if (hasCowork()) {
+      try { await atualizarNoNotion(obj); } catch(e) { console.error('Notion update error:', e); }
+    }
+    const i = dados.findIndex(d=>d.id===editId);
+    if (i>=0) dados[i]=obj;
+  } else {
+    // Criar no Notion
+    let notionId = null;
+    if (hasCowork()) {
+      try {
+        notionId = await criarNoNotion(obj);
+      } catch(e) {
+        console.error('Notion create error:', e);
+      }
+    }
+    if (notionId) { obj.id=notionId; obj.notionId=notionId; }
+    else { const tempId = 'local_'+Date.now(); obj.id=tempId; obj.notionId=null; }
+    dados.push(obj);
+  }
+
+  salvarCache();
+  setNotionStatus('ok', 'Salvo');
+  closeModal();
+  renderPainel(); // atualiza cards + badges das abas
+  renderTabela();
+}
+
+function excluir(id) {
+  const d = dados.find(x=>x.id===id);
+  if (!d || !confirm(`Remover "${d.nome}" da lista?\n\nO registro permanece salvo no Notion.`)) return;
+  dados = dados.filter(x=>x.id!==id);
+  salvarCache();
+  renderPainel();
+  renderTabela();
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════════════════
+function exportCSV() {
+  const lista = getFiltrados();
+  const cab = ['Nome','Cargo','Tipo','Semestre','Telefone','Email','Salario','CV Recebido Por','Curso ABA','Dias Disponiveis','Horarios Disponiveis','Outro Horario','Data Contato','Data Entrevista','Horario Entrevista','Etapa','Data Inicio','Dias Agenda','Horarios Agenda','Justificativa','Observacoes'];
+  const linhas = lista.map(d=>[d.nome,d.cargo,d.tipo,d.semestre,d.tel,d.email,d.salario,d.cvPor||'',d.aba||'',(d.diasDisp||[]).join('; '),(d.horasDisp||[]).join('; '),d.horaOutro,d.dataContato,d.dataEntrevista,d.horaEntrevista,d.etapa,d.dataInicio,(d.diasAgenda||[]).join('; '),(d.horasAgenda||[]).join('; '),d.justif,d.obs].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv = [cab.join(','),...linhas].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download = 'candidatos_clinica.csv'; a.click();
+}
+
+// ══════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════
+function fmtData(d) {
+  if (!d) return '—';
+  const [y,m,dia]=d.split('-'); return `${dia}/${m}/${y}`;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function badgeEtapa(e) {
+  const m = {'CV recebido':'b-cv','Agendada Triagem':'b-triagem','Entrevista Agendada':'b-agend','Aprovada':'b-aprov','Aguardando Documentação':'b-aguardoc','Contratada':'b-contrat','Reprovada':'b-reprov','Declinou':'b-declinou','Sem Disponibilidade':'b-semdisp','Banco':'b-banco'};
+  return `<span class="badge ${m[e]||'b-cv'}">${e||'—'}</span>`;
+}
+
+// Modal só fecha pelo botão Cancelar ou Salvar — sem fechar ao clicar fora
+
+// ══════════════════════════════════════════════════════
+// INICIALIZAÇÃO
+// ══════════════════════════════════════════════════════
+(async function init() {
+  // Renderizar imediatamente com dados do cache
+  renderPainel();
+
+  if (!hasCowork()) {
+    setNotionStatus('error', 'Sem conexão Notion');
+    showBanner('Modo offline: dados salvos localmente. Abra no Cowork para sincronizar com o Notion.', 'warn');
+    return;
+  }
+
+  // Atualizar dados do cache com dados frescos do Notion
+  setNotionStatus('saving', 'Conectando...');
+  try {
+    if (dados.length > 0) {
+      await atualizarCacheDoNotion();
+    } else {
+      // Banco vazio: tentar buscar candidatos do Notion automaticamente
+      setNotionStatus('saving', 'Buscando candidatos...');
+      await sincronizarNotion();
+    }
+    setNotionStatus('ok', 'Conectado ao Notion');
+  } catch (e) {
+    console.error('Init error:', e);
+    setNotionStatus('error', 'Erro de conexão');
+    showBanner('Não foi possível conectar ao Notion. Dados locais sendo exibidos.', 'warn');
+  }
+})();
+</script>
+</body>
+</html>
